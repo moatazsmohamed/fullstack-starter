@@ -1,0 +1,9 @@
+node_modules
+.next
+out
+src/generated
+next-env.d.ts
+coverage
+package-lock.json
+*.tsbuildinfo
+.env*
