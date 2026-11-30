@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import {
   listResources,
   ResourceStoreUnavailableError,
@@ -49,6 +50,11 @@ export default async function HomePage() {
           ))}
         </section>
       )}
+      <footer className="admin-entry">
+        <Link href="/admin" prefetch={false}>
+          دخول إدارة المنتجات
+        </Link>
+      </footer>
     </main>
   );
 }

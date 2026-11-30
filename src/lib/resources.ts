@@ -1,6 +1,4 @@
-import { PrismaPg } from '@prisma/adapter-pg';
-import { PrismaClient } from '../generated/prisma/client';
-
+import { getPrisma } from './db';
 import { parseResourceLimit } from './resource-query';
 
 export type ResourceSummary = {
@@ -14,25 +12,6 @@ export class ResourceStoreUnavailableError extends Error {
     super('Resource store is unavailable');
     this.name = 'ResourceStoreUnavailableError';
   }
-}
-
-type PrismaGlobal = typeof globalThis & {
-  __resourcePrisma?: PrismaClient;
-};
-
-function getPrisma(): PrismaClient {
-  const connectionString = process.env.DATABASE_URL;
-  if (!connectionString) {
-    throw new ResourceStoreUnavailableError();
-  }
-
-  const globalWithPrisma = globalThis as PrismaGlobal;
-  if (!globalWithPrisma.__resourcePrisma) {
-    const adapter = new PrismaPg({ connectionString });
-    globalWithPrisma.__resourcePrisma = new PrismaClient({ adapter });
-  }
-
-  return globalWithPrisma.__resourcePrisma;
 }
 
 export async function listResources(limitValue?: string | null): Promise<ResourceSummary[]> {

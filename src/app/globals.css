@@ -101,3 +101,16 @@ h1 {
     padding-top: 32px;
   }
 }
+
+.admin-entry {
+  margin-top: 28px;
+  border-top: 1px solid #dce5dd;
+  padding-top: 10px;
+}
+.admin-entry a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  color: #285640;
+  text-underline-offset: 4px;
+}

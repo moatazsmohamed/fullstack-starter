@@ -47,6 +47,8 @@ jobs:
       - run: npm test
       - run: npm run build
       - run: npm run test:smoke
+        env:
+          RUN_ADMIN_SMOKE: '1'
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes

@@ -1,8 +1,10 @@
 import 'dotenv/config';
 import { createRequire } from 'node:module';
 import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { runAdminFlow } from './admin-flow.mjs';
 
 const HOST = process.env.SMOKE_HOST;
 if (!HOST) throw new Error('Set SMOKE_HOST to a loopback address for the smoke test.');
@@ -12,6 +14,35 @@ const POLL_INTERVAL_MS = 250;
 const SHUTDOWN_TIMEOUT_MS = 5_000;
 
 const sleep = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds));
+
+function isLoopbackHost(hostname) {
+  const normalized = hostname.replace(/^\[|\]$/g, '').toLowerCase();
+  return (
+    normalized === 'localhost' ||
+    normalized === '::1' ||
+    /^127\.(?:\d{1,3}\.){2}\d{1,3}$/.test(normalized)
+  );
+}
+
+function assertLoopbackSmokeHost() {
+  assert.ok(isLoopbackHost(HOST), `SMOKE_HOST must be a loopback address: ${HOST}`);
+}
+
+function assertLoopbackDatabase() {
+  const databaseUrl = process.env.DATABASE_URL;
+  assert.ok(databaseUrl, 'DATABASE_URL is required when RUN_ADMIN_SMOKE=1');
+  const parsed = new URL(databaseUrl);
+  assert.equal(parsed.protocol, 'postgresql:', 'RUN_ADMIN_SMOKE=1 requires a PostgreSQL database');
+  assert.ok(
+    isLoopbackHost(parsed.hostname),
+    `DATABASE_URL must use a loopback host: ${parsed.hostname}`,
+  );
+}
+
+function serviceBaseUrl(port) {
+  const urlHost = HOST.includes(':') ? `[${HOST}]` : HOST;
+  return `http://${urlHost}:${port}`;
+}
 
 async function findAvailablePort() {
   return new Promise((resolve, reject) => {
@@ -103,14 +134,27 @@ async function stopProcess(child) {
 }
 
 async function main() {
+  assertLoopbackSmokeHost();
+  const runAdminSmoke = process.env.RUN_ADMIN_SMOKE === '1';
+  if (runAdminSmoke) assertLoopbackDatabase();
+
   const port = await findAvailablePort();
-  const baseUrl = `http://${HOST}:${port}`;
+  const baseUrl = serviceBaseUrl(port);
+  const adminPassword = randomBytes(32).toString('base64url');
+  const childEnv = { ...process.env };
+  delete childEnv.ADMIN_PASSWORD;
+  delete childEnv.ADMIN_ORIGIN;
+  if (runAdminSmoke) {
+    childEnv.ADMIN_PASSWORD = adminPassword;
+    childEnv.ADMIN_ORIGIN = baseUrl;
+  }
+
   const child = spawn(
     process.execPath,
     [require.resolve('next/dist/bin/next'), 'start', '--hostname', HOST, '--port', String(port)],
     {
       env: {
-        ...process.env,
+        ...childEnv,
         HOSTNAME: HOST,
         PORT: String(port),
       },
@@ -145,6 +189,10 @@ async function main() {
       homeHtml.includes(`<h2>${title}</h2>`),
       `the rendered home page should include the seeded title: ${title}`,
     );
+
+    if (runAdminSmoke) {
+      await runAdminFlow({ baseUrl, adminPassword });
+    }
 
     console.log(`Smoke test passed: ${baseUrl}/ rendered ${title}`);
   } finally {

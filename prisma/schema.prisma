@@ -13,3 +13,27 @@ model Resource {
   title       String
   description String
 }
+
+model Product {
+  id          String   @id @default(cuid())
+  name        String   @db.VarChar(120)
+  description String   @default("") @db.VarChar(2000)
+  priceCents  Int
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@index([createdAt, id])
+}
+
+model AdminSession {
+  digest    String   @id @db.Char(64)
+  expiresAt DateTime
+
+  @@index([expiresAt])
+}
+
+model AdminLoginWindow {
+  id        Int      @id
+  attempts  Int
+  expiresAt DateTime
+}
