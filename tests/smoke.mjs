@@ -185,8 +185,9 @@ async function main() {
 
     const title = apiPayload.resources.find((resource) => resource.title.trim())?.title.trim();
     assert.ok(title, 'the resources API should contain at least one non-empty title');
+    const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     assert.ok(
-      homeHtml.includes(`<h2>${title}</h2>`),
+      new RegExp(`<h2[^>]*>${escapedTitle}</h2>`).test(homeHtml),
       `the rendered home page should include the seeded title: ${title}`,
     );
 
