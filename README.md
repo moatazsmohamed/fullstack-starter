@@ -70,3 +70,7 @@ npm run dev
 ## واجهة Tailwind
 
 الصفحة الرئيسية مبنية بأصناف Tailwind مع اتجاه RTL على مستوى `<html dir="rtl">`. استوردنا طبقتي `theme` و`utilities` فقط بدون طبقة إعادة الضبط (preflight)، علشان أنماط لوحة الإدارة في `admin.module.css` تفضل زي ما هي. لو عايز إعادة الضبط الكاملة، استبدل الاستيرادات في `src/app/globals.css` بـ `@import 'tailwindcss';` وراجع صفحات الإدارة بعدها.
+
+## الترخيص
+
+MIT. انظر ملف [LICENSE](LICENSE).
