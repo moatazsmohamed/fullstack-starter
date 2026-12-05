@@ -1,10 +1,12 @@
 # قالب فل ستاك | Fullstack Starter
 
-قالب خاص لمشروع **Next.js + TypeScript + PostgreSQL + Prisma**. الصفحة العربية تقرأ قائمة موارد من قاعدة البيانات، و`GET /api/resources` يقدّم نفس البيانات بصيغة JSON. يتضمن المشروع أيضًا لوحة مستقلة لإدارة المنتجات في `/admin`، ولا يعرض منتجاتك لزوار صفحة الموارد.
+> **English:** An Arabic-first (RTL) full-stack starter. Next.js 16 (App Router), TypeScript, Tailwind CSS v4, PostgreSQL with Prisma, Vitest unit tests, a CI smoke test, and a password-protected admin area for products. No secrets are committed: copy `.env.example` to `.env` and fill the empty values locally. Quick start: `docker compose up -d --wait db && npm ci && npm run setup && npm run dev`.
+
+قالب لمشروع **Next.js + Tailwind CSS (RTL) + TypeScript + PostgreSQL + Prisma**. الصفحة العربية تقرأ قائمة موارد من قاعدة البيانات، و`GET /api/resources` يقدّم نفس البيانات بصيغة JSON. يتضمن المشروع أيضًا لوحة مستقلة لإدارة المنتجات في `/admin`، ولا يعرض منتجاتك لزوار صفحة الموارد.
 
 ## ابدأ مشروعك
 
-1. من صفحة القالب على GitHub اختر **Use this template → Create a new repository**. حدّد **Private** لو عايز المشروع الجديد يفضل خاص؛ كل نسخة لها إعدادات خصوصية مستقلة.
+1. من صفحة القالب على GitHub اختر **Use this template → Create a new repository**. حدّد **Private** لو عايز مشروعك الجديد خاص؛ كل نسخة لها إعدادات خصوصية مستقلة.
 2. نزّل **المستودع الجديد** على جهازك، وافتح الطرفية داخل مجلده. تحتاج Node.js 22 (‏22.12 أو أحدث ضمن نفس الإصدار الرئيسي)، وnpm، وDocker Compose لتشغيل PostgreSQL محليًا. لو تستخدم `nvm` نفّذ `nvm install` ثم `nvm use`.
 3. انسخ `.env.example` إلى `.env`، واملأ `POSTGRES_PASSWORD` بقيمة عشوائية خاصة بالتطوير (يمكن توليدها محليًا بـ `openssl rand -hex 32`). في `DATABASE_URL` اكتب رابط PostgreSQL بصيغة `postgresql://USER:PASSWORD@HOST:PORT/DB` باستخدام القيم المطابقة من نفس الملف. استخدم كلمة مرور سداسية لتجنب مشاكل ترميز الرابط، واترك المضيف المحلي كما هو. لا تشارك ملف `.env`.
 
@@ -36,7 +38,7 @@ npm run dev
 
 | المكان                                 | دوره                                                         |
 | -------------------------------------- | ------------------------------------------------------------ |
-| `src/app/page.tsx`                     | واجهة عربية من اليمين لليسار تعرض بيانات المثال              |
+| `src/app/page.tsx`                     | واجهة عربية من اليمين لليسار بـ Tailwind تعرض بيانات المثال  |
 | `src/app/api/resources/route.ts`       | نقطة قراءة JSON؛ جرّب `GET /api/resources?limit=1`            |
 | `src/lib/`                             | اتصال Prisma والاستعلام المشترك والتحقق من المدخلات          |
 | `prisma/schema.prisma`                 | نموذج البيانات والعلاقة بقاعدة PostgreSQL                    |
@@ -64,3 +66,7 @@ npm run dev
 - بيانات الاتصال في `.env.example` مخصّصة للتطوير المحلي فقط. لا ترفع `.env`، واستخدم بيانات اعتماد منفصلة لكل بيئة. خزّن `DATABASE_URL` في أسرار منصة الاستضافة.
 - على بيئة البناء: `npm ci` ثم `npm run db:generate` ثم `npm run build`. في خطوة إصدار واحدة طبّق `npm run db:deploy` على قاعدة الهدف قبل تشغيل `npm start`. **لا تشغّل `db:seed` في الإنتاج** إلا إذا كنت تقصد إضافة البيانات التجريبية.
 - إعداد GitHub Actions للفحص وليس للنشر. يولّد كلمة مرور عشوائية لكل تشغيل، ويستخدم قاعدة مؤقتة ثم يحذفها؛ لا يحتاج إلى أسرار حسابك أو قاعدة الإنتاج. راجع تبويب **Actions** في المستودع الجديد وتأكد أن التشغيل مسموح. استخدم `package-lock.json` مع `npm ci` لإعادة تثبيت نفس الحزم.
+
+## واجهة Tailwind
+
+الصفحة الرئيسية مبنية بأصناف Tailwind مع اتجاه RTL على مستوى `<html dir="rtl">`. استوردنا طبقتي `theme` و`utilities` فقط بدون طبقة إعادة الضبط (preflight)، علشان أنماط لوحة الإدارة في `admin.module.css` تفضل زي ما هي. لو عايز إعادة الضبط الكاملة، استبدل الاستيرادات في `src/app/globals.css` بـ `@import 'tailwindcss';` وراجع صفحات الإدارة بعدها.
