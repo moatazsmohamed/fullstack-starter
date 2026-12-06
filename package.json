@@ -1,3 +1,4 @@
+
 {
   "name": "fullstack-starter",
   "version": "0.1.0",
@@ -46,7 +47,7 @@
     "prettier": "^3",
     "prisma": "7.10.1",
     "tsx": "^4",
-    "typescript": "~7.0.2",
+    "typescript": "~5.9.0",
     "vitest": "5.1.2"
   },
   "overrides": {
