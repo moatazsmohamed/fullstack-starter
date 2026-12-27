@@ -1,3 +1,29 @@
+<!-- project-profile:20261227:start -->
+<p align="center"><img src="docs/project-profile.svg" alt="Fullstack Starter: Start from a clean, Arabic-first foundation." width="100%" /></p>
+
+<div align="center">
+
+**قالب فل ستاك عربي RTL؛ نقطة بداية صغيرة ومنظمة بدل إعادة بناء الأساس كل مرة.**
+
+[Use template](https://github.com/moatazsmohamed/fullstack-starter) · [Database setup](compose.yaml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+
+</div>
+
+## Project profile
+
+A reusable Next.js application template with a PostgreSQL-backed resource example, protected product administration and a local setup path.
+
+- Next.js App Router, React, TypeScript and Tailwind
+- Prisma/PostgreSQL example and JSON resources endpoint
+- Password-protected admin area, disabled until configured
+- Docker Compose development database, Vitest and CI
+
+**Repository status:** Template repository • sample resources, not a live commercial product.
+
+<!-- project-profile:20261227:end -->
+
+---
+
 # قالب فل ستاك | Fullstack Starter
 
 > **English:** An Arabic-first (RTL) full-stack starter. Next.js 16 (App Router), TypeScript, Tailwind CSS v4, PostgreSQL with Prisma, Vitest unit tests, a CI smoke test, and a password-protected admin area for products. No secrets are committed: copy `.env.example` to `.env` and fill the empty values locally. Quick start: `docker compose up -d --wait db && npm ci && npm run setup && npm run dev`.
