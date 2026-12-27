@@ -74,3 +74,7 @@ npm run dev
 ## الترخيص
 
 MIT. انظر ملف [LICENSE](LICENSE).
+
+## Maintainer handoff
+
+Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
