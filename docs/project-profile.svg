@@ -1,0 +1,16 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="310" viewBox="0 0 1200 310" role="img" aria-labelledby="title desc">
+<title id="title">Fullstack Starter — repository profile</title>
+<desc id="desc">Start from a clean, Arabic-first foundation. Decorative banner using the project's existing design palette; not a product screenshot.</desc>
+<rect x="0" y="0" width="1200" height="310" rx="20" fill="#f5f7f2"/>
+<rect x="1" y="1" width="1198" height="308" rx="19" fill="none" stroke="#47745a" stroke-opacity=".38"/>
+<path d="M0 302h1200" stroke="#47745a" stroke-width="8" opacity=".72"/>
+<circle cx="1150" cy="0" r="220" fill="#47745a" opacity=".055"/>
+<g font-family="system-ui, -apple-system, Segoe UI, sans-serif">
+<text x="66" y="68" fill="#47745a" font-size="15" font-weight="700" letter-spacing="3">NEXT.JS APPLICATION TEMPLATE</text>
+<text x="64" y="141" fill="#17231b" font-size="57" font-weight="750" letter-spacing="-1.5">Fullstack Starter</text>
+<text x="66" y="192" fill="#5e6c63" font-size="23">Start from a clean, Arabic-first foundation.</text>
+<rect x="66" y="230" width="9" height="9" rx="2" fill="#47745a"/>
+<text x="85" y="240" fill="#17231b" font-size="14" letter-spacing="2" opacity=".78">PROJECT PROFILE / SOURCE REPOSITORY</text>
+</g>
+<g stroke="#47745a" stroke-opacity=".45" fill="#b9cabe" fill-opacity=".16"><rect x="860" y="70" width="275" height="52" rx="10"/><rect x="860" y="139" width="131" height="100" rx="10"/><rect x="1006" y="139" width="129" height="100" rx="10"/></g><path d="M880 90h128m-128 13h85M882 162h79m-79 16h49M1026 162h79m-79 16h47" stroke="#47745a" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+</svg>
