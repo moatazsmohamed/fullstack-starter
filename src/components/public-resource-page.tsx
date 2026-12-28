@@ -18,6 +18,7 @@ import {
   parseDiscoveryParams,
   type SearchParams,
 } from '@/lib/discovery';
+import { detailCopy, resourceDetailHref } from '@/lib/resource-detail';
 import styles from './public-resource-page.module.css';
 
 const stack = ['Next.js', 'TypeScript', 'PostgreSQL', 'MIT'];
@@ -51,6 +52,9 @@ export async function PublicResourcePage({
 
   return (
     <main className={styles.page}>
+      <a className={styles.skipLink} href="#resource-query">
+        {detailCopy[locale].skip}
+      </a>
       <header className={styles.topBar}>
         <div className={styles.brand}>
           <span className={styles.brandMark} aria-hidden="true">
@@ -163,7 +167,12 @@ export async function PublicResourcePage({
                     </span>
                   )}
                   <h3>
-                    <bdi>{resource.title}</bdi>
+                    <Link
+                      className={styles.resourceLink}
+                      href={resourceDetailHref(locale, resource.slug)}
+                    >
+                      <bdi>{resource.title}</bdi>
+                    </Link>
                   </h3>
                   <p>
                     <bdi>{resource.description}</bdi>

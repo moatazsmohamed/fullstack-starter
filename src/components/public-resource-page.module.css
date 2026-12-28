@@ -359,3 +359,25 @@
   justify-content: center;
   margin-block-start: 20px;
 }
+
+.skipLink {
+  position: absolute;
+  top: 8px;
+  inset-inline-start: 8px;
+  z-index: 2;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: #174d3e;
+  color: #fff;
+  transform: translateY(-200%);
+}
+
+.skipLink:focus {
+  transform: none;
+}
+
+.resourceLink {
+  color: #174d3e;
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}

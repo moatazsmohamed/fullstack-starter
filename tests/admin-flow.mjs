@@ -339,6 +339,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         (item) => item.slug === resourceSlug && item.title === resourceTitle,
       ),
     );
+    const fallbackDetail = await get(baseUrl, '/en/resources/' + resourceSlug);
+    assert.equal(fallbackDetail.status, 200);
+    const fallbackHtml = await fallbackDetail.text();
+    assert.ok(fallbackHtml.includes(resourceTitle));
+    assert.match(fallbackHtml, /<article[^>]*lang="ar"[^>]*dir="rtl"/);
+    assert.match(fallbackHtml, /Original Arabic content/);
     const duplicate = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
     assert.equal(result(duplicate, 'error'), 'duplicate');
     const changedTitle = resourceTitle + ' updated';
@@ -372,6 +378,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     );
     assert.equal(result(confirmedDelete, 'status'), 'deleted');
     assert.equal(await lookupResource(), null);
+    assert.equal((await get(baseUrl, '/en/resources/' + resourceSlug)).status, 404);
     const deletedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
     assert.ok(!deletedPublic.resources.some((item) => item.slug === resourceSlug));
 
