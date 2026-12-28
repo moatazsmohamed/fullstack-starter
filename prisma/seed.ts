@@ -13,16 +13,19 @@ const prisma = new PrismaClient({ adapter });
 const resources = [
   {
     slug: 'quick-start-guide',
+    category: 'guides' as const,
     title: 'دليل البدء السريع',
     description: 'خطوات قصيرة لتشغيل المشروع وفهم بنيته الأساسية.',
   },
   {
     slug: 'rtl-interface-notes',
+    category: 'frontend' as const,
     title: 'ملاحظات واجهات RTL',
     description: 'قواعد عملية لبناء واجهة عربية واضحة وسهلة القراءة.',
   },
   {
     slug: 'safe-api-basics',
+    category: 'backend' as const,
     title: 'أساسيات واجهة API الآمنة',
     description: 'نصائح مختصرة لقراءة البيانات دون كشف تفاصيل حساسة.',
   },

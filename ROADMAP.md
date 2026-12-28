@@ -47,13 +47,13 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 31. Add admin validation error descriptions associated with individual fields. — merged #26.
 32. Preserve safe drafts when validation fails without logging submitted content. — merged #26.
 33. Add resource edit conflict detection with a test of concurrent submissions. — merged #26.
-34. Add optional resource publication state using migration and explicit publish action. — candidate; verify via lifecycle tests before merge.
-35. Prove unpublished resources never appear on public list, detail, or API. — candidate; verify via lifecycle tests before merge.
-36. Add reversible resource archive and restore behavior rather than immediate permanent removal. — candidate; verify via lifecycle tests before merge.
-37. Document archive versus permanent deletion and test each action. — candidate; verify via lifecycle tests before merge.
-38. Add category labels with predictable query behavior and a safe default.
-39. Add keyboard-accessible category filters on the public catalog.
-40. Add admin category edit validation and duplicate handling.
+34. Add optional resource publication state using migration and explicit publish action. — **merged** #27.
+35. Prove unpublished resources never appear on public list, detail, or API. — **merged** #27.
+36. Add reversible resource archive and restore behavior rather than immediate permanent removal. — **merged** #27.
+37. Document archive versus permanent deletion and test each action. — **merged** #27.
+38. Add category labels with predictable query behavior and a safe default. — candidate; migration proof, fixed bilingual labels, bounded exact query keys.
+39. Add keyboard-accessible category filters on the public catalog. — candidate; native select with GET, search/pagination/locale continuity and keyboard flow.
+40. Add admin category edit validation and duplicate handling. — candidate; fixed vocabulary, exact single field, safe legacy omission, optimistic revision and field feedback.
 41. Add product admin field-specific errors while preserving cents precision.
 42. Add product admin search and stable paginated sort.
 43. Add stale-session handling on admin form submission without losing trust boundaries.

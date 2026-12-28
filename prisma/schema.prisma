@@ -13,15 +13,23 @@ enum ResourceStatus {
   archived
 }
 
+enum ResourceCategory {
+  general
+  guides
+  frontend
+  backend
+}
+
 model Resource {
-  id            String  @id @default(cuid())
-  slug          String  @unique
+  id            String           @id @default(cuid())
+  slug          String           @unique
   title         String
   description   String
   titleEn       String?
   descriptionEn String?
-  revision      Int     @default(0)
-  status        ResourceStatus @default(published)
+  revision      Int              @default(0)
+  status        ResourceStatus   @default(published)
+  category      ResourceCategory @default(general)
 }
 
 model Product {

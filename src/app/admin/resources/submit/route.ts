@@ -73,6 +73,7 @@ export async function POST(request: Request): Promise<Response> {
       title: value.title,
       description: value.description,
       ...value.translation,
+      ...(value.category ? { category: value.category } : {}),
     };
     if (value.intent === 'create') {
       await model.create({

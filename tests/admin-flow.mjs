@@ -131,7 +131,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const lookupResource = async () =>
     (
       await pool.query(
-        'SELECT "id", "title", "description", "revision", "status" FROM "Resource" WHERE "slug" = $1',
+        'SELECT "id", "title", "description", "revision", "status", "category" FROM "Resource" WHERE "slug" = $1',
         [resourceSlug],
       )
     ).rows[0] ?? null;
@@ -345,10 +345,15 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
 
     assert.ok(resource);
     assert.equal(resource.status, 'draft');
+    assert.equal(resource.category, 'general');
     const assertPrivate = async () => {
       for (const path of ['/?q=', '/en?q=']) {
         const html = await (await get(baseUrl, path + encodeURIComponent(resourceSlug))).text();
         assert.ok(!html.includes('<code') || !html.includes('>' + resourceSlug + '</code>'));
+        assert.ok(!html.includes(resourceTitle));
+      }
+      for (const path of ['/?category=frontend&q=', '/en?category=frontend&q=']) {
+        const html = await (await get(baseUrl, path + resourceSlug)).text();
         assert.ok(!html.includes(resourceTitle));
       }
       for (const path of ['/resources/', '/en/resources/']) {
@@ -412,10 +417,74 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         revision: String((await lookupResource()).revision),
         titleEn,
         descriptionEn: 'Independent English description',
+        category: 'frontend',
       },
       cookie,
     );
     assert.equal(result(translated, 'status'), 'updated');
+    assert.equal((await lookupResource()).category, 'frontend');
+    for (const [path, label] of [
+      ['/en', 'Frontend'],
+      ['/', 'الواجهات'],
+    ]) {
+      const filtered = await (
+        await get(baseUrl, path + '?category=frontend&q=' + resourceSlug)
+      ).text();
+      assert.match(filtered, /data-category="frontend"/);
+      assert.ok(filtered.includes(label));
+      const wrong = await (await get(baseUrl, path + '?category=backend&q=' + resourceSlug)).text();
+      assert.equal([...wrong.matchAll(/<article(?:\s|>)/g)].length, 0);
+    }
+    const beforeInvalidCategory = await lookupResource();
+    const categoryError = await fetch(baseUrl + resourceRoute, {
+      method: 'POST',
+      headers: {
+        Origin: baseUrl,
+        Cookie: cookie,
+        'Content-Type': FORM_CONTENT_TYPE,
+        Accept: 'application/json',
+      },
+      body: formBody({
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        revision: String(beforeInvalidCategory.revision),
+        category: 'bogus',
+      }),
+      redirect: 'manual',
+    });
+    assert.equal(categoryError.status, 400);
+    assert.deepEqual(await categoryError.json(), {
+      ok: false,
+      error: 'invalid',
+      fields: { category: 'format' },
+    });
+    const categoryDuplicate = await fetch(baseUrl + resourceRoute, {
+      method: 'POST',
+      headers: {
+        Origin: baseUrl,
+        Cookie: cookie,
+        'Content-Type': FORM_CONTENT_TYPE,
+        Accept: 'application/json',
+      },
+      body:
+        formBody({
+          ...resourceFields,
+          intent: 'update',
+          id: resource.id,
+          revision: String(beforeInvalidCategory.revision),
+          category: 'guides',
+        }) + '&category=backend',
+      redirect: 'manual',
+    });
+    assert.equal(categoryDuplicate.status, 400);
+    assert.deepEqual(await categoryDuplicate.json(), {
+      ok: false,
+      error: 'invalid',
+      fields: { category: 'duplicate' },
+    });
+    assert.deepEqual(await lookupResource(), beforeInvalidCategory);
+
     assert.match(
       await (await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)).text(),
       /data-translation="authored"/,
@@ -449,6 +518,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       cookie,
     );
     assert.equal(result(afterLegacyEdit, 'status'), 'updated');
+    assert.equal((await lookupResource()).category, 'frontend');
     assert.ok(
       (await (await get(baseUrl, '/en/resources/' + resourceSlug)).text()).includes(titleEn),
     );
@@ -624,16 +694,27 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       const response = await postForm(
         baseUrl,
         resourceRoute,
-        { ...resourceFields, slug, title: prefix, description: 'Pagination fixture' },
+        {
+          ...resourceFields,
+          slug,
+          title: prefix,
+          description: 'Pagination fixture',
+          category: 'guides',
+        },
         cookie,
       );
       assert.equal(result(response, 'status'), 'created');
     }
-    const discoveryPage1 = await (await get(baseUrl, '/en?q=' + prefix)).text();
-    const discoveryPage2 = await (await get(baseUrl, '/en?q=' + prefix + '&page=2')).text();
+    const discoveryPage1 = await (
+      await get(baseUrl, '/en?q=' + prefix + '&category=guides')
+    ).text();
+    const discoveryPage2 = await (
+      await get(baseUrl, '/en?q=' + prefix + '&category=guides&page=2')
+    ).text();
     assert.equal([...discoveryPage1.matchAll(/<article(?:\s|>)/g)].length, 6);
     assert.equal([...discoveryPage2.matchAll(/<article(?:\s|>)/g)].length, 2);
     assert.match(discoveryPage1, /rel="next"/);
+    assert.match(discoveryPage1, /href="\/en\?q=[^"]+&amp;category=guides&amp;page=2"/);
     assert.match(discoveryPage2, /rel="prev"/);
     assert.match(discoveryPage2.replace(/<!--.*?-->/g, ''), /aria-current="page">Page 2 of 2/);
     for (let index = 0; index < 8; index++) {

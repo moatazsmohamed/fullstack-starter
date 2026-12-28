@@ -20,6 +20,7 @@ import {
 } from '@/lib/discovery';
 import { detailCopy, resourceDetailHref } from '@/lib/resource-detail';
 import styles from './public-resource-page.module.css';
+import { categoryCopy, resourceCategories } from '@/lib/resource-category';
 
 const stack = ['Next.js', 'TypeScript', 'PostgreSQL', 'MIT'];
 
@@ -32,6 +33,7 @@ export async function PublicResourcePage({
 }) {
   const labels = copy[locale];
   const searchLabels = discoveryCopy[locale];
+  const categoryLabels = categoryCopy[locale];
   const params = parseDiscoveryParams(await searchParams);
   let result: DiscoveryResult = { resources: [], total: 0, page: 1, pageCount: 1, capped: false };
   let unavailable = false;
@@ -47,7 +49,8 @@ export async function PublicResourcePage({
   }
 
   const { resources, total, page, pageCount, capped } = result;
-  const localeParams = { q: params.q, page };
+  const localeParams = { ...params, page };
+  const filtered = Boolean(params.q || params.category);
   const formatCount = (n: number) => formatResourceCount(n, locale);
 
   return (
@@ -101,7 +104,7 @@ export async function PublicResourcePage({
         </ul>
         <div className={styles.metrics}>
           <div className={styles.metric}>
-            <span>{params.q ? searchLabels.matched : searchLabels.total}</span>
+            <span>{filtered ? searchLabels.matched : searchLabels.total}</span>
             <strong>{unavailable ? labels.unavailableCount : formatCount(total)}</strong>
           </div>
           <div className={styles.metric}>
@@ -137,18 +140,29 @@ export async function PublicResourcePage({
               aria-describedby="search-hint"
               dir="auto"
             />
+            <div className={styles.categoryControl}>
+              <label htmlFor="resource-category">{categoryLabels.label}</label>
+              <select id="resource-category" name="category" defaultValue={params.category ?? ''}>
+                <option value="">{categoryLabels.all}</option>
+                {resourceCategories.map((category) => (
+                  <option key={category} value={category}>
+                    {categoryLabels.categories[category]}
+                  </option>
+                ))}
+              </select>
+            </div>
             <button type="submit">{searchLabels.submit}</button>
-            {params.q && <Link href={localeInfo[locale].home}>{searchLabels.clear}</Link>}
+            {filtered && <Link href={localeInfo[locale].home}>{searchLabels.clear}</Link>}
           </div>
         </form>
         {!unavailable && (
           <p className={styles.resultsLabel} role="status">
-            {params.q ? searchLabels.matched : searchLabels.total}: {formatCount(total)}
+            {filtered ? searchLabels.matched : searchLabels.total}: {formatCount(total)}
           </p>
         )}
         {unavailable || resources.length === 0 ? (
           <p className={styles.empty} role="status">
-            {unavailable ? labels.unavailable : params.q ? searchLabels.noMatches : labels.empty}
+            {unavailable ? labels.unavailable : filtered ? searchLabels.noMatches : labels.empty}
           </p>
         ) : (
           <div className={styles.grid}>
@@ -166,6 +180,14 @@ export async function PublicResourcePage({
                       {labels.fallback}
                     </span>
                   )}
+                  <span
+                    className={styles.categoryBadge}
+                    lang={locale}
+                    dir={localeInfo[locale].dir}
+                    data-category={entry.category}
+                  >
+                    {categoryLabels.categories[entry.category]}
+                  </span>
                   <h3>
                     <Link
                       className={styles.resourceLink}
@@ -188,7 +210,7 @@ export async function PublicResourcePage({
         {!unavailable && pageCount > 1 && (
           <nav className={styles.pagination} aria-label={searchLabels.pagination}>
             {page > 1 && (
-              <Link rel="prev" href={discoveryHref(locale, { q: params.q, page: page - 1 })}>
+              <Link rel="prev" href={discoveryHref(locale, { ...params, page: page - 1 })}>
                 {searchLabels.previous}
               </Link>
             )}
@@ -196,7 +218,7 @@ export async function PublicResourcePage({
               {searchLabels.page} {formatCount(page)} {searchLabels.of} {formatCount(pageCount)}
             </span>
             {page < pageCount && (
-              <Link rel="next" href={discoveryHref(locale, { q: params.q, page: page + 1 })}>
+              <Link rel="next" href={discoveryHref(locale, { ...params, page: page + 1 })}>
                 {searchLabels.next}
               </Link>
             )}

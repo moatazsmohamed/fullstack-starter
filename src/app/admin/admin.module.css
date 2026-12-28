@@ -204,6 +204,7 @@
   font-weight: 400;
 }
 
+.field select,
 .field input,
 .field textarea {
   width: 100%;
@@ -215,6 +216,7 @@
   line-height: 1.5;
 }
 
+.field select,
 .field input {
   min-height: 44px;
   padding: 9px 11px;
@@ -407,12 +409,14 @@
 
 :where(.adminShell, .loginShell) a:focus-visible,
 :where(.adminShell, .loginShell) button:focus-visible,
+:where(.adminShell, .loginShell) select:focus-visible,
 :where(.adminShell, .loginShell) input:focus-visible,
 :where(.adminShell, .loginShell) textarea:focus-visible {
   outline: 3px solid #d18b26;
   outline-offset: 3px;
 }
 
+:where(.adminShell, .loginShell) select:focus,
 :where(.adminShell, .loginShell) input:focus,
 :where(.adminShell, .loginShell) textarea:focus {
   border-color: var(--admin-accent);

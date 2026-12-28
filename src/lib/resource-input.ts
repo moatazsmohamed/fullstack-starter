@@ -1,4 +1,5 @@
 import type { ResourceStatusAction } from './resource-status';
+import { isResourceCategory, type ResourceCategory } from './resource-category';
 
 export const RESOURCE_SLUG_MAX = 80;
 export const RESOURCE_TITLE_MAX = 120;
@@ -14,6 +15,7 @@ export type ResourceInput =
       title: string;
       description: string;
       translation?: TranslationInput;
+      category?: ResourceCategory;
     }
   | {
       intent: 'update';
@@ -23,6 +25,7 @@ export type ResourceInput =
       title: string;
       description: string;
       translation?: TranslationInput;
+      category?: ResourceCategory;
     }
   | { intent: 'delete'; id: string; revision?: number }
   | { intent: ResourceStatusAction; id: string; revision?: number };
@@ -45,8 +48,27 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
     : intent === 'delete'
       ? ['intent', 'id', 'confirm', 'revision']
       : intent === 'update'
-        ? ['intent', 'id', 'slug', 'title', 'description', 'titleEn', 'descriptionEn', 'revision']
-        : ['intent', 'slug', 'title', 'description', 'titleEn', 'descriptionEn', 'initialStatus'];
+        ? [
+            'intent',
+            'id',
+            'slug',
+            'title',
+            'description',
+            'titleEn',
+            'descriptionEn',
+            'category',
+            'revision',
+          ]
+        : [
+            'intent',
+            'slug',
+            'title',
+            'description',
+            'titleEn',
+            'descriptionEn',
+            'category',
+            'initialStatus',
+          ];
   for (const key of form.keys()) {
     if (!permitted.includes(key) || form.getAll(key).length !== 1) {
       return { ok: false, error: 'invalid' };
@@ -91,7 +113,14 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
       descriptionEn: form.get('descriptionEn')!.trim() || null,
     };
   }
-  const content = { slug, title, description, ...(translation ? { translation } : {}) };
+  const category = form.get('category');
+  const content = {
+    slug,
+    title,
+    description,
+    ...(translation ? { translation } : {}),
+    ...(isResourceCategory(category) ? { category } : {}),
+  };
   return {
     ok: true,
     value:
@@ -101,12 +130,16 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   };
 }
 
-export type ResourceField = 'slug' | 'title' | 'description' | 'titleEn' | 'descriptionEn';
+export type ResourceField =
+  'slug' | 'title' | 'description' | 'titleEn' | 'descriptionEn' | 'category';
 export type ResourceFieldIssue = 'required' | 'format' | 'length' | 'pair' | 'duplicate';
 export type ResourceFieldIssues = Partial<Record<ResourceField, ResourceFieldIssue>>;
 
 export function resourceFieldIssues(form: URLSearchParams): ResourceFieldIssues {
   const issues: ResourceFieldIssues = {};
+  if (form.getAll('category').length > 1) issues.category = 'duplicate';
+  else if (form.has('category') && !isResourceCategory(form.get('category')))
+    issues.category = 'format';
   const slug = form.get('slug')?.trim() ?? '';
   const title = form.get('title')?.trim() ?? '';
   const description = form.get('description')?.trim() ?? '';

@@ -32,6 +32,7 @@ export async function runPublicationBrowserFlow(baseUrl, password) {
     await form.locator('input[name="title"]').fill(title);
     await form.locator('input[name="slug"]').fill(slug);
     await form.locator('textarea[name="description"]').fill('محتوى تجريبي');
+    await form.getByRole('combobox', { name: 'التصنيف' }).selectOption('backend');
     await form.getByRole('button', { name: 'حفظ مسودة' }).click();
     await page.waitForURL((url) => url.searchParams.get('status') === 'created');
     const search = async () => {
@@ -54,10 +55,20 @@ export async function runPublicationBrowserFlow(baseUrl, password) {
       await search();
     };
     await status('draft');
+    assert.equal(await card.getByRole('combobox', { name: 'التصنيف' }).inputValue(), 'backend');
+    await card.getByRole('combobox', { name: 'التصنيف' }).selectOption('frontend');
+    await card.getByRole('button', { name: 'حفظ التعديلات', exact: true }).click();
+    await page.waitForURL((url) => url.searchParams.get('status') === 'updated');
+    await search();
+    assert.equal(await card.getByRole('combobox', { name: 'التصنيف' }).inputValue(), 'frontend');
     await publicDetail(404);
     await action('نشر المورد', 'published');
     await status('published');
     await publicDetail(200);
+    const filtered = await context.request.get(baseUrl + '/en?category=frontend&q=' + slug);
+    assert.ok((await filtered.text()).includes('data-category="frontend"'));
+    const mismatched = await context.request.get(baseUrl + '/en?category=backend&q=' + slug);
+    assert.ok(!(await mismatched.text()).includes('data-category="backend"'));
     await action('أرشفة المورد', 'archived');
     await status('archived');
     await publicDetail(404);
