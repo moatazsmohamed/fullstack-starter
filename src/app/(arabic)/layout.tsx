@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { copy, localeInfo } from '@/lib/localization';
+import { localeInfo } from '@/lib/localization';
+import { publicMetadata } from '@/lib/site-metadata';
 import '../globals.css';
 
-export const metadata: Metadata = {
-  title: copy.ar.pageTitle,
-  description: copy.ar.pageDescription,
-};
+export const metadata: Metadata = publicMetadata('ar');
 
 export default function ArabicLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

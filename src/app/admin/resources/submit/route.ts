@@ -27,7 +27,12 @@ export async function POST(request: Request): Promise<Response> {
       const deleted = await model.deleteMany({ where: { id: value.id } });
       return formResponse(destination + (deleted.count ? '?status=deleted' : '?error=missing'));
     }
-    const data = { slug: value.slug, title: value.title, description: value.description };
+    const data = {
+      slug: value.slug,
+      title: value.title,
+      description: value.description,
+      ...value.translation,
+    };
     if (value.intent === 'create') {
       await model.create({ data });
       return formResponse(destination + '?status=created');

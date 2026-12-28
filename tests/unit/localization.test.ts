@@ -57,3 +57,30 @@ describe('bilingual public resource localization', () => {
     expect(formatResourceCount(1234, 'en')).toBe('1,234');
   });
 });
+
+describe('persisted translations', () => {
+  const row = {
+    slug: 'custom',
+    title: 'مورد',
+    description: 'وصف',
+    titleEn: 'Resource',
+    descriptionEn: 'Description',
+  };
+  it('displays authored English without leaking extra fields', () => {
+    expect(localizeResource(row, 'en')).toEqual({
+      slug: 'custom',
+      title: 'Resource',
+      description: 'Description',
+      language: 'en',
+    });
+    expect(localizeResource(row, 'ar')).toEqual({
+      slug: 'custom',
+      title: 'مورد',
+      description: 'وصف',
+      language: 'ar',
+    });
+  });
+  it('falls back to original language if translation is incomplete', () => {
+    expect(localizeResource({ ...row, descriptionEn: null }, 'en').language).toBe('ar');
+  });
+});

@@ -345,6 +345,67 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.ok(fallbackHtml.includes(resourceTitle));
     assert.match(fallbackHtml, /<article[^>]*lang="ar"[^>]*dir="rtl"/);
     assert.match(fallbackHtml, /Original Arabic content/);
+    const titleEn = 'English smoke translation ' + resourceSlug;
+    const translated = await postForm(
+      baseUrl,
+      resourceRoute,
+      {
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        titleEn,
+        descriptionEn: 'Independent English description',
+      },
+      cookie,
+    );
+    assert.equal(result(translated, 'status'), 'updated');
+    const translatedPage = await (await get(baseUrl, '/en/resources/' + resourceSlug)).text();
+    assert.ok(translatedPage.includes(titleEn));
+    assert.match(translatedPage, /<article[^>]*lang="en"[^>]*dir="ltr"/);
+    assert.ok(
+      (await (await get(baseUrl, '/en?q=' + encodeURIComponent(titleEn))).text()).includes(titleEn),
+    );
+    assert.ok(
+      (await (await get(baseUrl, '/resources/' + resourceSlug)).text()).includes(resourceTitle),
+    );
+    const originalApi = await (await get(baseUrl, '/api/resources?limit=12')).json();
+    const originalItem = originalApi.resources.find((item) => item.slug === resourceSlug);
+    assert.deepEqual(originalItem, {
+      slug: resourceSlug,
+      title: resourceTitle,
+      description: resourceFields.description,
+    });
+    const afterLegacyEdit = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, intent: 'update', id: resource.id },
+      cookie,
+    );
+    assert.equal(result(afterLegacyEdit, 'status'), 'updated');
+    assert.ok(
+      (await (await get(baseUrl, '/en/resources/' + resourceSlug)).text()).includes(titleEn),
+    );
+    assert.ok(
+      (await (await get(baseUrl, '/sitemap.xml')).text()).includes('/resources/' + resourceSlug),
+    );
+    const half = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, intent: 'update', id: resource.id, titleEn: 'Half' },
+      cookie,
+    );
+    assert.equal(result(half, 'error'), 'invalid');
+    const cleared = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, intent: 'update', id: resource.id, titleEn: '', descriptionEn: '' },
+      cookie,
+    );
+    assert.equal(result(cleared, 'status'), 'updated');
+    assert.match(
+      await (await get(baseUrl, '/en/resources/' + resourceSlug)).text(),
+      /Original Arabic content/,
+    );
     const duplicate = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
     assert.equal(result(duplicate, 'error'), 'duplicate');
     const changedTitle = resourceTitle + ' updated';
@@ -379,6 +440,9 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.equal(result(confirmedDelete, 'status'), 'deleted');
     assert.equal(await lookupResource(), null);
     assert.equal((await get(baseUrl, '/en/resources/' + resourceSlug)).status, 404);
+    assert.ok(
+      !(await (await get(baseUrl, '/sitemap.xml')).text()).includes('/resources/' + resourceSlug),
+    );
     const deletedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
     assert.ok(!deletedPublic.resources.some((item) => item.slug === resourceSlug));
 

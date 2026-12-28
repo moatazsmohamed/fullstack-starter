@@ -1,0 +1,72 @@
+import assert from 'node:assert/strict';
+import { randomBytes } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
+import pg from 'pg';
+
+export async function verifyTranslationMigration() {
+  const databaseUrl = process.env.DATABASE_URL;
+  assert.ok(databaseUrl, 'DATABASE_URL is required for migration proof');
+  const parsed = new URL(databaseUrl);
+  assert.equal(parsed.protocol, 'postgresql:');
+  assert.ok(
+    ['localhost', '127.0.0.1', '[::1]'].includes(parsed.hostname),
+    'Migration proof requires loopback disposable database',
+  );
+  // A random schema inside a transaction guarantees no public-table mutation.
+  const schema = 'translation_probe_' + randomBytes(8).toString('hex');
+  const client = new pg.Client({ connectionString: databaseUrl });
+  await client.connect();
+  try {
+    await client.query('BEGIN');
+    await client.query('CREATE SCHEMA "' + schema + '"');
+    await client.query('SET LOCAL search_path TO "' + schema + '"');
+    await client.query(
+      await readFile(
+        new URL('../prisma/migrations/0001_init/migration.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    const row = ['legacy-arabic', 'legacy-arabic', 'عنوان قديم', 'وصف عربي موجود قبل الترحيل'];
+    await client.query(
+      'INSERT INTO "Resource" (id,slug,title,description) VALUES ($1,$2,$3,$4)',
+      row,
+    );
+    const before = (await client.query('SELECT id,slug,title,description FROM "Resource"')).rows;
+    await client.query(
+      await readFile(
+        new URL('../prisma/migrations/0003_resource_translation/migration.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    const after = (await client.query('SELECT id,slug,title,description FROM "Resource"')).rows;
+    assert.deepEqual(after, before, 'migration preserves Arabic row byte-for-byte');
+    assert.deepEqual(
+      (await client.query('SELECT "titleEn","descriptionEn" FROM "Resource"')).rows,
+      [{ titleEn: null, descriptionEn: null }],
+    );
+    await client.query('SAVEPOINT incomplete_translation');
+    await assert.rejects(
+      client.query('UPDATE "Resource" SET "titleEn"=$1 WHERE id=$2', ['Partial', 'legacy-arabic']),
+      { code: '23514' },
+    );
+    await client.query('ROLLBACK TO SAVEPOINT incomplete_translation');
+    await client.query('UPDATE "Resource" SET "titleEn"=$1,"descriptionEn"=$2 WHERE id=$3', [
+      'English title',
+      'English body',
+      'legacy-arabic',
+    ]);
+    assert.deepEqual(
+      (await client.query('SELECT id,slug,title,description FROM "Resource"')).rows,
+      before,
+    );
+    console.log(
+      'Translation migration proof passed: seeded legacy Arabic record preserved, nullable English pair accepted, partial pair rejected.',
+    );
+  } finally {
+    try {
+      await client.query('ROLLBACK');
+    } finally {
+      await client.end();
+    }
+  }
+}

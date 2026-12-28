@@ -1,12 +1,10 @@
 import type { Metadata } from 'next';
 import type { ReactNode } from 'react';
-import { copy, localeInfo } from '@/lib/localization';
+import { localeInfo } from '@/lib/localization';
+import { publicMetadata } from '@/lib/site-metadata';
 import '../globals.css';
 
-export const metadata: Metadata = {
-  title: copy.en.pageTitle,
-  description: copy.en.pageDescription,
-};
+export const metadata: Metadata = publicMetadata('en');
 
 export default function EnglishLayout({ children }: Readonly<{ children: ReactNode }>) {
   return (

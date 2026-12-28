@@ -1,4 +1,4 @@
-import type { ResourceSummary } from './resources';
+import type { ResourceSummary, ResourceWithTranslation } from './resources';
 
 export type Locale = 'ar' | 'en';
 
@@ -101,17 +101,33 @@ const examples: Record<
 
 export type LocalizedResource = ResourceSummary & { language: Locale };
 
-export function localizeResource(resource: ResourceSummary, locale: Locale): LocalizedResource {
-  if (locale === 'ar') return { ...resource, language: 'ar' };
+export function localizeResource(
+  resource: ResourceWithTranslation,
+  locale: Locale,
+): LocalizedResource {
+  const original = {
+    slug: resource.slug,
+    title: resource.title,
+    description: resource.description,
+  };
+  if (locale === 'ar') return { ...original, language: 'ar' };
+  if (resource.titleEn?.trim() && resource.descriptionEn?.trim()) {
+    return {
+      slug: original.slug,
+      title: resource.titleEn,
+      description: resource.descriptionEn,
+      language: 'en',
+    };
+  }
   const translation = Object.hasOwn(examples, resource.slug) ? examples[resource.slug] : undefined;
   if (
     translation &&
     resource.title === translation.source.title &&
     resource.description === translation.source.description
   ) {
-    return { ...resource, ...translation.english, language: 'en' };
+    return { ...original, ...translation.english, language: 'en' };
   }
-  return { ...resource, language: 'ar' };
+  return { ...original, language: 'ar' };
 }
 
 export function formatResourceCount(count: number, locale: Locale): string {
@@ -151,7 +167,7 @@ export const discoveryCopy = {
   en: {
     label: 'Search resources',
     placeholder: 'Title, description, or slug',
-    hint: 'Search original text, slugs, and English sample translations.',
+    hint: 'Search original text, slugs, and available English translations.',
     submit: 'Search',
     clear: 'Clear search',
     matched: 'Matching resources',
