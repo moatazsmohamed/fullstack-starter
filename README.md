@@ -26,9 +26,9 @@ A reusable Next.js application template with a PostgreSQL-backed resource exampl
 
 # قالب فل ستاك | Fullstack Starter
 
-> **English:** An Arabic-first (RTL) full-stack starter. Next.js 16 (App Router), TypeScript, Tailwind CSS v4, PostgreSQL with Prisma, Vitest unit tests, a CI smoke test, and a password-protected admin area for products. No secrets are committed: copy `.env.example` to `.env` and fill the empty values locally. Quick start: `docker compose up -d --wait db && npm ci && npm run setup && npm run dev`.
+> **English:** An Arabic-first full-stack starter with bilingual RTL/LTR public resource pages at / and /en. Next.js 16 (App Router), TypeScript, Tailwind CSS v4, PostgreSQL with Prisma, Vitest unit tests, a CI smoke test, and a password-protected admin area for products. No secrets are committed: copy `.env.example` to `.env` and fill the empty values locally. Quick start: `docker compose up -d --wait db && npm ci && npm run setup && npm run dev`.
 
-قالب لمشروع **Next.js + Tailwind CSS (RTL) + TypeScript + PostgreSQL + Prisma**. الصفحة العربية تقرأ قائمة موارد من قاعدة البيانات، و`GET /api/resources` يقدّم نفس البيانات بصيغة JSON. يتضمن المشروع أيضًا لوحة مستقلة لإدارة المنتجات في `/admin`، ولا يعرض منتجاتك لزوار صفحة الموارد.
+قالب لمشروع **Next.js + Tailwind CSS (RTL) + TypeScript + PostgreSQL + Prisma**. الصفحتان العربية والإنجليزية تقرآن قائمة موارد واحدة من قاعدة البيانات، و`GET /api/resources` يقدّم نفس البيانات بصيغة JSON. يتضمن المشروع أيضًا لوحة مستقلة لإدارة المنتجات في `/admin`، ولا يعرض منتجاتك لزوار صفحة الموارد.
 
 ## ابدأ مشروعك
 
@@ -43,7 +43,7 @@ npm run setup
 npm run dev
 ```
 
-افتح العنوان الذي يطبعه `npm run dev`، ثم أضف `/api/resources` في آخره. المفروض تشوف عناوين الموارد التجريبية في الصفحة ونفسها في استجابة JSON. أمر `setup` يولّد عميل Prisma، ويطبّق الترحيلات المحفوظة، ويضيف بيانات المثال. تقدر تكرره على قاعدة التطوير.
+افتح العنوان الذي يطبعه `npm run dev` (العربية)، واختر English للانتقال إلى `/en`، ثم افتح `/api/resources` لعرض JSON. المفروض تشوف عناوين الموارد التجريبية في الصفحة ونفسها في استجابة JSON. أمر `setup` يولّد عميل Prisma، ويطبّق الترحيلات المحفوظة، ويضيف بيانات المثال. تقدر تكرره على قاعدة التطوير.
 
 **بدون Docker:** استخدم قاعدة PostgreSQL موجودة ومخصّصة للمشروع، وضع رابطها في `DATABASE_URL` داخل `.env`، وتخطّ أمر `docker compose`. لإيقاف قاعدة Docker استخدم `docker compose stop db`؛ البيانات تظل محفوظة في وحدة التخزين.
 
@@ -62,15 +62,17 @@ npm run dev
 
 ## فين تعدّل؟
 
-| المكان                                 | دوره                                                         |
-| -------------------------------------- | ------------------------------------------------------------ |
-| `src/app/page.tsx`                     | واجهة عربية من اليمين لليسار بـ Tailwind تعرض بيانات المثال  |
-| `src/app/api/resources/route.ts`       | نقطة قراءة JSON؛ جرّب `GET /api/resources?limit=1`            |
-| `src/lib/`                             | اتصال Prisma والاستعلام المشترك والتحقق من المدخلات          |
-| `prisma/schema.prisma`                 | نموذج البيانات والعلاقة بقاعدة PostgreSQL                    |
-| `prisma/migrations/` و`prisma/seed.ts` | الترحيلات وبيانات التطوير التجريبية                          |
-| `tests/`                               | اختبارات الوحدات وفحص فعلي يربط الصفحة والـAPI بقاعدة بيانات |
-| `.github/workflows/`                   | خطوات فحص المشروع على GitHub                                 |
+| المكان                                             | دوره                                                         |
+| -------------------------------------------------- | ------------------------------------------------------------ |
+| `src/app/(arabic)/page.tsx` و`src/app/en/page.tsx` | نقطتا الدخول للواجهة العامة العربية والإنجليزية              |
+| `src/components/public-resource-page.tsx`          | واجهة مشتركة متجاوبة بخصائص CSS المنطقية                     |
+| `src/lib/localization.ts`                          | نصوص الواجهة واتجاه اللغة وترجمات بيانات المثال              |
+| `src/app/api/resources/route.ts`                   | نقطة قراءة JSON؛ جرّب `GET /api/resources?limit=1`            |
+| `src/lib/`                                         | اتصال Prisma والاستعلام المشترك والتحقق من المدخلات          |
+| `prisma/schema.prisma`                             | نموذج البيانات والعلاقة بقاعدة PostgreSQL                    |
+| `prisma/migrations/` و`prisma/seed.ts`             | الترحيلات وبيانات التطوير التجريبية                          |
+| `tests/`                                           | اختبارات الوحدات وفحص فعلي يربط الصفحة والـAPI بقاعدة بيانات |
+| `.github/workflows/`                               | خطوات فحص المشروع على GitHub                                 |
 
 ## أوامر هتحتاجها
 
@@ -93,9 +95,14 @@ npm run dev
 - على بيئة البناء: `npm ci` ثم `npm run db:generate` ثم `npm run build`. في خطوة إصدار واحدة طبّق `npm run db:deploy` على قاعدة الهدف قبل تشغيل `npm start`. **لا تشغّل `db:seed` في الإنتاج** إلا إذا كنت تقصد إضافة البيانات التجريبية.
 - إعداد GitHub Actions للفحص وليس للنشر. يولّد كلمة مرور عشوائية لكل تشغيل، ويستخدم قاعدة مؤقتة ثم يحذفها؛ لا يحتاج إلى أسرار حسابك أو قاعدة الإنتاج. راجع تبويب **Actions** في المستودع الجديد وتأكد أن التشغيل مسموح. استخدم `package-lock.json` مع `npm ci` لإعادة تثبيت نفس الحزم.
 
-## واجهة Tailwind
+## واجهة متعددة اللغات | Bilingual UI
 
-الصفحة الرئيسية مبنية بأصناف Tailwind مع اتجاه RTL على مستوى `<html dir="rtl">`. استوردنا طبقتي `theme` و`utilities` فقط بدون طبقة إعادة الضبط (preflight)، علشان أنماط لوحة الإدارة في `admin.module.css` تفضل زي ما هي. لو عايز إعادة الضبط الكاملة، استبدل الاستيرادات في `src/app/globals.css` بـ `@import 'tailwindcss';` وراجع صفحات الإدارة بعدها.
+- صفحة `/` بالعربية (`lang="ar" dir="rtl"`) وصفحة `/en` بالإنجليزية (`lang="en" dir="ltr"`). يمكن مشاركة الرابط مباشرة واختيار اللغة من شريط التنقل، دون JavaScript مخصص أو إعدادات إضافية.
+- الواجهتان تعرضان نتائج الاستعلام نفسه؛ ترجمة العناصر التجريبية الثلاثة موجودة في `src/lib/localization.ts`. لو أضفت موردًا أو عدلت نصًا، يبقى النص الأصلي مع علامة اللغة والاتجاه في الواجهة الإنجليزية بدل استبداله بترجمة قديمة. لإضافة ترجمة حرّر جدول الأمثلة بما يطابق النص الأصلي.
+- تنسيق العدد يعتمد على `Intl.NumberFormat`؛ تصميم الصفحة يستخدم CSS منطقيًا للهوامش والمسافات والاتجاه. لا توجد حزمة جديدة، ولا ترحيلات إضافية، ولا تغيير على عقد API.
+- لوحة الإدارة في `/admin` تبقى عربية ومحمية بنفس إعداداتها. لا تعرض الصفحة العامة المنتجات.
+- Tailwind imports in `src/app/globals.css` retain theme and utilities without preflight; the public catalog uses a shared CSS module with logical properties. The Arabic admin styles are unchanged.
+- Run `npm test` for localization tests and `npm run test:smoke` after setup and build for both public locales and the existing API. The smoke test assumes the original seed examples are installed.
 
 ## الترخيص
 

@@ -166,7 +166,9 @@ async function main() {
   try {
     const homeResponse = await waitForHttp(`${baseUrl}/`, child, getOutput);
     const homeHtml = await homeResponse.text();
-    assert.match(homeHtml, /<html[^>]+dir="rtl"/i);
+    assert.match(homeHtml, /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
+    assert.match(homeHtml, /href="\/en"/);
+    assert.match(homeHtml, /aria-current="page"/);
     const apiPayload = await readJson(`${baseUrl}/api/resources`);
 
     assert.ok(
@@ -187,9 +189,22 @@ async function main() {
     assert.ok(title, 'the resources API should contain at least one non-empty title');
     const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     assert.ok(
-      new RegExp(`<h2[^>]*>${escapedTitle}</h2>`).test(homeHtml),
+      new RegExp(`<h3[^>]*><bdi>${escapedTitle}</bdi></h3>`).test(homeHtml),
       `the rendered home page should include the seeded title: ${title}`,
     );
+
+    const englishResponse = await fetch(`${baseUrl}/en`);
+    assert.equal(englishResponse.status, 200);
+    const englishHtml = await englishResponse.text();
+    assert.match(englishHtml, /<html[^>]+lang="en"[^>]+dir="ltr"/i);
+    assert.match(englishHtml, /href="\/"/);
+    assert.match(englishHtml, /Quick-start guide/);
+    assert.match(englishHtml, /RTL interface notes/);
+    assert.match(englishHtml, /Safe API basics/);
+    assert.deepEqual(await readJson(`${baseUrl}/api/resources`), apiPayload);
+    const adminLoginResponse = await fetch(`${baseUrl}/admin/login`);
+    assert.equal(adminLoginResponse.status, 200);
+    assert.match(await adminLoginResponse.text(), /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
 
     if (runAdminSmoke) {
       await runAdminFlow({ baseUrl, adminPassword });
