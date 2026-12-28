@@ -123,3 +123,9 @@ Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [C
 الصفحتان `/` و`/en` تدعمان البحث عبر `?q=` والتنقل عبر `&page=2`. يستعلم البحث من PostgreSQL عن العنوان والوصف والمعرّف الأصلي، وتبحث الإنجليزية كذلك في ترجمة الأمثلة عندما يظل المصدر مطابقًا. تستخدم الواجهة معرّفات فريدة لكسر تعادل العناوين وصفحات من 6 عناصر؛ لا تغير واجهة JSON القديمة أو صلاحيات الإدارة.
 
 Search terms are literal (including SQL wildcard characters), limited to 80 characters and duplicate parameters ignored. Pagination is capped at 1,000 pages; narrow results if there are more. The selected query and page travel with the language switch. The existing `GET /api/resources?limit=` response stays unchanged. See [ROADMAP.md](ROADMAP.md) for numbered acceptance milestones.
+
+### صفحات تفاصيل الموارد | Resource detail routes
+
+Click any resource title to open its shareable detail page: Arabic `/resources/<slug>`, English `/en/resources/<slug>`. The locale switch stays on the same resource. Detail page metadata uses the displayed title and description, and untranslated content is marked with its original Arabic language/direction. Unknown or invalid slugs return a localized 404; temporary storage failures show a distinct unavailable state and request noindex.
+
+The first keyboard Tab reveals a skip link to the resource search. On detail pages use **Copy link** (Clipboard API, if allowed) or the direct link and browser address bar without JavaScript. Only public resource fields are read; the admin and JSON API retain their existing behavior.

@@ -8,24 +8,24 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 | ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 1      | Arabic RTL and English LTR public routes with language and direction metadata, seed translations, fallback, unit tests and production smoke | **Merged** [#20](https://github.com/moatazsmohamed/fullstack-starter/pull/20), main `66f65059`                                                                                                 |
 | 2      | Authenticated Arabic resource editor with validated create/update/delete, duplicate protection, public visibility and existing product flow | **Merged** [#21](https://github.com/moatazsmohamed/fullstack-starter/pull/21), main `02745dc1`, CI [52296212652](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52296212652) |
-| 3      | Bounded, unambiguous URL query parsing with boundary unit tests                                                                             | Candidate in this branch                                                                                                                                                                       |
-| 4      | Parameterized literal search over persisted title, description and slug, including wildcard escape smoke                                    | Candidate in this branch                                                                                                                                                                       |
-| 5      | English sample translation search only when the original Arabic record still matches                                                        | Candidate in this branch                                                                                                                                                                       |
-| 6      | Six-record paginated discovery, deterministic slug tie-breaking and safe page caps; multi-page fixture smoke                                | Candidate in this branch                                                                                                                                                                       |
-| 7      | Localized accessible native search form, result counts and distinct empty/error states                                                      | Candidate in this branch                                                                                                                                                                       |
-| 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | Candidate in this branch                                                                                                                                                                       |
-| 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | Candidate in this branch                                                                                                                                                                       |
+| 3      | Bounded, unambiguous URL query parsing with boundary unit tests                                                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 4      | Parameterized literal search over persisted title, description and slug, including wildcard escape smoke                                    | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 5      | English sample translation search only when the original Arabic record still matches                                                        | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 6      | Six-record paginated discovery, deterministic slug tie-breaking and safe page caps; multi-page fixture smoke                                | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 7      | Localized accessible native search form, result counts and distinct empty/error states                                                      | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
+| 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 
-**All remaining updates are planned, not implemented.**
+**Updates 10–15 are candidates in this branch, not merged. Updates 16–100 remain planned.**
 
 ## Discovery and accessible interaction
 
-10. Add keyboard skip navigation to the public catalog; verify focus reaches the search results.
-11. Add a public resource detail route resolving slug and returning a proper 404 for missing records.
-12. Link resource cards to detail routes with visible keyboard focus and descriptive accessible names.
-13. Add localized detail metadata and document language/direction; retain original-source fallback.
-14. Add localized not-found pages with a useful path back to the catalog.
-15. Provide a URL-safe share/copy-link action with a non-JavaScript fallback.
+10. Add keyboard skip navigation to the public catalog; verify focus reaches the search results. — candidate in this branch.
+11. Add a public resource detail route resolving slug and returning a proper 404 for missing records. — candidate in this branch.
+12. Link resource cards to detail routes with visible keyboard focus and descriptive accessible names. — candidate in this branch.
+13. Add localized detail metadata and document language/direction; retain original-source fallback. — candidate in this branch.
+14. Add localized not-found pages with a useful path back to the catalog. — candidate in this branch.
+15. Provide a URL-safe share/copy-link action with a non-JavaScript fallback. — candidate in this branch.
 16. Add resource detail breadcrumbs with RTL/LTR layout and semantic navigation.
 17. Check 320px and 400% zoom layouts and fix any verified overflow.
 18. Add reduced-motion-safe styling and verify the accessibility preference is honored.

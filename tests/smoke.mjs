@@ -189,7 +189,7 @@ async function main() {
     assert.ok(title, 'the resources API should contain at least one non-empty title');
     const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     assert.ok(
-      new RegExp(`<h3[^>]*><bdi>${escapedTitle}</bdi></h3>`).test(homeHtml),
+      new RegExp(`<h3[^>]*><a[^>]*><bdi>${escapedTitle}</bdi></a></h3>`).test(homeHtml),
       `the rendered home page should include the seeded title: ${title}`,
     );
 
@@ -205,10 +205,10 @@ async function main() {
     const searchedArabic = await (
       await fetch(baseUrl + '/?q=' + encodeURIComponent('دليل البدء السريع'))
     ).text();
-    assert.match(searchedArabic, /<h3[^>]*><bdi>دليل البدء السريع<\/bdi><\/h3>/);
+    assert.match(searchedArabic, /<h3[^>]*><a[^>]*><bdi>دليل البدء السريع<\/bdi><\/a><\/h3>/);
     assert.equal([...searchedArabic.matchAll(/<article(?:\s|>)/g)].length, 1);
     const searchedEnglish = await (await fetch(baseUrl + '/en?q=Quick-start+guide')).text();
-    assert.match(searchedEnglish, /<h3[^>]*><bdi>Quick-start guide<\/bdi><\/h3>/);
+    assert.match(searchedEnglish, /<h3[^>]*><a[^>]*><bdi>Quick-start guide<\/bdi><\/a><\/h3>/);
     assert.match(searchedEnglish, /href="\/\?q=Quick-start\+guide"/);
     assert.equal([...searchedEnglish.matchAll(/<article(?:\s|>)/g)].length, 1);
     const literalWildcard = await (await fetch(baseUrl + '/en?q=%25')).text();
@@ -216,6 +216,34 @@ async function main() {
     assert.equal([...literalWildcard.matchAll(/<article(?:\s|>)/g)].length, 0);
     const noMatches = await (await fetch(baseUrl + '/en?q=unique-unmatched-smoke-term')).text();
     assert.match(noMatches, /No matching resources/);
+
+    assert.match(homeHtml, /href="#resource-query"/);
+    assert.match(englishHtml, /href="\/en\/resources\/quick-start-guide"/);
+    const detailArabicResponse = await fetch(baseUrl + '/resources/quick-start-guide');
+    assert.equal(detailArabicResponse.status, 200);
+    const detailArabic = await detailArabicResponse.text();
+    assert.match(detailArabic, /<html[^>]+lang="ar"[^>]+dir="rtl"/);
+    assert.match(detailArabic, /<title>دليل البدء السريع/);
+    assert.match(detailArabic, /<h1><bdi>دليل البدء السريع<\/bdi><\/h1>/);
+    assert.match(detailArabic, /href="\/en\/resources\/quick-start-guide"/);
+    const detailEnglishResponse = await fetch(baseUrl + '/en/resources/quick-start-guide');
+    assert.equal(detailEnglishResponse.status, 200);
+    const detailEnglish = await detailEnglishResponse.text();
+    assert.match(detailEnglish, /<html[^>]+lang="en"[^>]+dir="ltr"/);
+    assert.match(detailEnglish, /<title>Quick-start guide/);
+    assert.match(detailEnglish, /<h1><bdi>Quick-start guide<\/bdi><\/h1>/);
+    assert.match(detailEnglish, /href="\/resources\/quick-start-guide"/);
+    assert.match(detailEnglish, /Copy link/);
+    assert.match(detailEnglish, /Direct link/);
+    for (const [path, message] of [
+      ['/resources/fixture-not-found', 'المورد غير موجود'],
+      ['/en/resources/fixture-not-found', 'Resource not found'],
+      ['/en/resources/UPPERCASE', 'Resource not found'],
+    ]) {
+      const response = await fetch(baseUrl + path);
+      assert.equal(response.status, 404, path + ' should return proper HTTP 404');
+      assert.ok((await response.text()).includes(message));
+    }
 
     const adminLoginResponse = await fetch(`${baseUrl}/admin/login`);
     assert.equal(adminLoginResponse.status, 200);

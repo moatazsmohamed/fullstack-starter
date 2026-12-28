@@ -1,3 +1,4 @@
+import { isResourceSlug } from './resource-detail';
 import type { Prisma } from '../generated/prisma/client';
 import {
   DISCOVERY_PAGE_SIZE,
@@ -82,6 +83,18 @@ export async function discoverResources(
       select: { slug: true, title: true, description: true },
     });
     return { resources, total, page, pageCount, capped: total > pageCount * DISCOVERY_PAGE_SIZE };
+  } catch {
+    throw new ResourceStoreUnavailableError();
+  }
+}
+
+export async function getResourceBySlug(slug: string): Promise<ResourceSummary | null> {
+  if (!isResourceSlug(slug)) return null;
+  try {
+    return await getPrisma().resource.findUnique({
+      where: { slug },
+      select: { slug: true, title: true, description: true },
+    });
   } catch {
     throw new ResourceStoreUnavailableError();
   }
