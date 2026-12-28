@@ -1,6 +1,7 @@
 import { isAdmin, validOrigin, formResponse } from '@/lib/admin-auth';
 import { readForm } from '@/lib/admin-form';
 import { getPrisma } from '@/lib/db';
+import { resourceTransitions } from '@/lib/resource-status';
 import {
   parseResourceInput,
   resourceFieldIssues,
@@ -24,7 +25,9 @@ export async function POST(request: Request): Promise<Response> {
     json
       ? send({ ok: false, error, ...(fields ? { fields } : {}) }, status)
       : formResponse(destination + '?error=' + error);
-  const success = (status: 'created' | 'updated' | 'deleted') =>
+  const success = (
+    status: 'created' | 'updated' | 'deleted' | 'published' | 'archived' | 'restored',
+  ) =>
     json
       ? send({ ok: true, status }, status === 'created' ? 201 : 200)
       : formResponse(destination + '?status=' + status);
@@ -41,7 +44,7 @@ export async function POST(request: Request): Promise<Response> {
     return failure(
       parsed.error,
       400,
-      parsed.error === 'invalid' && form.get('intent') !== 'delete'
+      parsed.error === 'invalid' && ['create', 'update'].includes(form.get('intent') ?? '')
         ? resourceFieldIssues(form)
         : undefined,
     );
@@ -52,8 +55,18 @@ export async function POST(request: Request): Promise<Response> {
     // Previous editor forms must refresh: no unversioned write can overwrite a newer edit.
     if (value.intent !== 'create' && value.revision === undefined) return failure('conflict', 409);
     if (value.intent === 'delete') {
-      const deleted = await model.deleteMany({ where: { id: value.id, revision: value.revision } });
+      const deleted = await model.deleteMany({
+        where: { id: value.id, revision: value.revision, status: 'archived' },
+      });
       return deleted.count ? success('deleted') : failure('conflict', 409);
+    }
+    if (value.intent !== 'create' && value.intent !== 'update') {
+      const transition = resourceTransitions[value.intent];
+      const changed = await model.updateMany({
+        where: { id: value.id, revision: value.revision, status: { in: [...transition.from] } },
+        data: { status: transition.to, revision: { increment: 1 } },
+      });
+      return changed.count ? success(transition.message) : failure('conflict', 409);
     }
     const data = {
       slug: value.slug,
@@ -62,7 +75,9 @@ export async function POST(request: Request): Promise<Response> {
       ...value.translation,
     };
     if (value.intent === 'create') {
-      await model.create({ data });
+      await model.create({
+        data: { ...data, ...(value.initialStatus ? { status: value.initialStatus } : {}) },
+      });
       return success('created');
     }
     const updated = await model.updateMany({

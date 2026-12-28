@@ -137,3 +137,31 @@ describe('resource field and revision validation', () => {
     expect(parseResourceInput(clear)).toEqual({ ok: false, error: 'invalid' });
   });
 });
+
+describe('resource publication lifecycle', () => {
+  it('accepts explicit new drafts without altering legacy creates', () => {
+    expect(parseResourceInput(create({ initialStatus: 'draft' }))).toMatchObject({
+      ok: true,
+      value: { intent: 'create', initialStatus: 'draft' },
+    });
+    for (const status of ['published', 'archived', 'unknown', ''])
+      expect(parseResourceInput(create({ initialStatus: status }))).toEqual({
+        ok: false,
+        error: 'invalid',
+      });
+  });
+  it.each(['publish', 'archive', 'restore'])('parses a scoped %s transition', (intent) => {
+    const input = new URLSearchParams({ intent, id: 'fixture-1', revision: '2' });
+    expect(parseResourceInput(input)).toEqual({
+      ok: true,
+      value: { intent, id: 'fixture-1', revision: 2 },
+    });
+    input.set('title', 'Unexpected');
+    expect(parseResourceInput(input)).toEqual({ ok: false, error: 'invalid' });
+  });
+  it('rejects state mutation in the edit request', () => {
+    expect(
+      parseResourceInput(create({ intent: 'update', id: 'fixture-1', initialStatus: 'draft' })),
+    ).toEqual({ ok: false, error: 'invalid' });
+  });
+});

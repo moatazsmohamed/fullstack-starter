@@ -290,6 +290,10 @@ async function main() {
     if (runA11y) {
       const { runAccessibilityFlow } = await import('./accessibility-flow.mjs');
       await runAccessibilityFlow(baseUrl);
+      if (runAdminSmoke) {
+        const { runPublicationBrowserFlow } = await import('./publication-browser.mjs');
+        await runPublicationBrowserFlow(baseUrl, adminPassword);
+      }
     }
 
     console.log(`Smoke test passed: ${baseUrl}/ rendered ${title}`);

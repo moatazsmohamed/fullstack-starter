@@ -16,7 +16,7 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 | 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 | 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 
-**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). Updates 28–33 are candidate in this branch; 34–100 are planned.
+**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). **Updates 28–33 are merged** [#26](https://github.com/moatazsmohamed/fullstack-starter/pull/26), main `b20610b1`, CI [52325518464](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52325518464). Updates 34–37 are candidate in this branch; 38–100 planned.
 
 ## Discovery and accessible interaction
 
@@ -41,16 +41,16 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 
 26. Add English translation fields via a safe optional migration and validate bilingual source editing. — **merged** #25.
 27. Preserve existing original Arabic records during migration; prove fixture upgrade. — **merged** #25.
-28. Provide locale-aware public content selection that does not overwrite missing translations. — candidate in this branch.
-29. Add explicit "translation missing" information to the admin resource list. — candidate in this branch.
-30. Add admin resource search with bounded input and stable results. — candidate in this branch.
-31. Add admin validation error descriptions associated with individual fields. — candidate in this branch.
-32. Preserve safe drafts when validation fails without logging submitted content. — candidate in this branch.
-33. Add resource edit conflict detection with a test of concurrent submissions. — candidate in this branch.
-34. Add optional resource publication state using migration and explicit publish action.
-35. Prove unpublished resources never appear on public list, detail, or API.
-36. Add reversible resource archive and restore behavior rather than immediate permanent removal.
-37. Document archive versus permanent deletion and test each action.
+28. Provide locale-aware public content selection that does not overwrite missing translations. — merged #26.
+29. Add explicit "translation missing" information to the admin resource list. — merged #26.
+30. Add admin resource search with bounded input and stable results. — merged #26.
+31. Add admin validation error descriptions associated with individual fields. — merged #26.
+32. Preserve safe drafts when validation fails without logging submitted content. — merged #26.
+33. Add resource edit conflict detection with a test of concurrent submissions. — merged #26.
+34. Add optional resource publication state using migration and explicit publish action. — candidate; verify via lifecycle tests before merge.
+35. Prove unpublished resources never appear on public list, detail, or API. — candidate; verify via lifecycle tests before merge.
+36. Add reversible resource archive and restore behavior rather than immediate permanent removal. — candidate; verify via lifecycle tests before merge.
+37. Document archive versus permanent deletion and test each action. — candidate; verify via lifecycle tests before merge.
 38. Add category labels with predictable query behavior and a safe default.
 39. Add keyboard-accessible category filters on the public catalog.
 40. Add admin category edit validation and duplicate handling.
