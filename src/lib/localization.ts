@@ -101,6 +101,18 @@ const examples: Record<
 
 export type LocalizedResource = ResourceSummary & { language: Locale };
 
+export type TranslationState = 'authored' | 'sample' | 'original';
+
+export function translationState(resource: ResourceWithTranslation): TranslationState {
+  if (resource.titleEn?.trim() && resource.descriptionEn?.trim()) return 'authored';
+  const sample = Object.hasOwn(examples, resource.slug) ? examples[resource.slug] : undefined;
+  return sample &&
+    resource.title === sample.source.title &&
+    resource.description === sample.source.description
+    ? 'sample'
+    : 'original';
+}
+
 export function localizeResource(
   resource: ResourceWithTranslation,
   locale: Locale,
@@ -111,22 +123,16 @@ export function localizeResource(
     description: resource.description,
   };
   if (locale === 'ar') return { ...original, language: 'ar' };
-  if (resource.titleEn?.trim() && resource.descriptionEn?.trim()) {
+  const state = translationState(resource);
+  if (state === 'authored')
     return {
       slug: original.slug,
-      title: resource.titleEn,
-      description: resource.descriptionEn,
+      title: resource.titleEn!,
+      description: resource.descriptionEn!,
       language: 'en',
     };
-  }
-  const translation = Object.hasOwn(examples, resource.slug) ? examples[resource.slug] : undefined;
-  if (
-    translation &&
-    resource.title === translation.source.title &&
-    resource.description === translation.source.description
-  ) {
-    return { ...original, ...translation.english, language: 'en' };
-  }
+  if (state === 'sample')
+    return { ...original, ...examples[resource.slug].english, language: 'en' };
   return { ...original, language: 'ar' };
 }
 

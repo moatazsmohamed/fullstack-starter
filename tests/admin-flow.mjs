@@ -130,9 +130,10 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const resourceRoute = '/admin/resources/submit';
   const lookupResource = async () =>
     (
-      await pool.query('SELECT "id", "title", "description" FROM "Resource" WHERE "slug" = $1', [
-        resourceSlug,
-      ])
+      await pool.query(
+        'SELECT "id", "title", "description", "revision" FROM "Resource" WHERE "slug" = $1',
+        [resourceSlug],
+      )
     ).rows[0] ?? null;
   const result = (response, key) =>
     new URL(response.headers.get('location'), baseUrl).searchParams.get(key);
@@ -327,6 +328,16 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.equal(createdResource.status, 303);
     assert.equal(result(createdResource, 'status'), 'created');
     const resource = await lookupResource();
+    const adminSearch = await (
+      await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)
+    ).text();
+    assert.match(adminSearch, /data-translation="original"/);
+    assert.ok(adminSearch.includes(resourceTitle));
+    const unmatchedAdmin = await (
+      await get(baseUrl, '/admin/resources?q=nonexistent-smoke-admin-query', cookie)
+    ).text();
+    assert.match(unmatchedAdmin, /لا توجد موارد مطابقة/);
+
     assert.ok(resource);
     const publicArabic = await (await get(baseUrl, '/')).text();
     assert.ok(publicArabic.includes(resourceTitle));
@@ -353,12 +364,18 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         ...resourceFields,
         intent: 'update',
         id: resource.id,
+        revision: String((await lookupResource()).revision),
         titleEn,
         descriptionEn: 'Independent English description',
       },
       cookie,
     );
     assert.equal(result(translated, 'status'), 'updated');
+    assert.match(
+      await (await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)).text(),
+      /data-translation="authored"/,
+    );
+
     const translatedPage = await (await get(baseUrl, '/en/resources/' + resourceSlug)).text();
     assert.ok(translatedPage.includes(titleEn));
     assert.match(translatedPage, /<article[^>]*lang="en"[^>]*dir="ltr"/);
@@ -378,7 +395,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const afterLegacyEdit = await postForm(
       baseUrl,
       resourceRoute,
-      { ...resourceFields, intent: 'update', id: resource.id },
+      {
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        revision: String((await lookupResource()).revision),
+      },
       cookie,
     );
     assert.equal(result(afterLegacyEdit, 'status'), 'updated');
@@ -391,14 +413,27 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const half = await postForm(
       baseUrl,
       resourceRoute,
-      { ...resourceFields, intent: 'update', id: resource.id, titleEn: 'Half' },
+      {
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        revision: String((await lookupResource()).revision),
+        titleEn: 'Half',
+      },
       cookie,
     );
     assert.equal(result(half, 'error'), 'invalid');
     const cleared = await postForm(
       baseUrl,
       resourceRoute,
-      { ...resourceFields, intent: 'update', id: resource.id, titleEn: '', descriptionEn: '' },
+      {
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        revision: String((await lookupResource()).revision),
+        titleEn: '',
+        descriptionEn: '',
+      },
       cookie,
     );
     assert.equal(result(cleared, 'status'), 'updated');
@@ -412,21 +447,83 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const updated = await postForm(
       baseUrl,
       resourceRoute,
-      { ...resourceFields, intent: 'update', id: resource.id, title: changedTitle },
+      {
+        ...resourceFields,
+        intent: 'update',
+        id: resource.id,
+        revision: String((await lookupResource()).revision),
+        title: changedTitle,
+      },
       cookie,
     );
     assert.equal(result(updated, 'status'), 'updated');
     assert.equal((await lookupResource()).title, changedTitle);
+    const revision = String((await lookupResource()).revision);
+    const updateA = {
+      ...resourceFields,
+      intent: 'update',
+      id: resource.id,
+      revision,
+      title: changedTitle,
+    };
+    const updateB = { ...updateA, title: changedTitle + ' concurrent' };
+    const sameVersion = await Promise.all([
+      postForm(baseUrl, resourceRoute, updateA, cookie),
+      postForm(baseUrl, resourceRoute, updateB, cookie),
+    ]);
+    assert.equal(
+      sameVersion.filter((response) => result(response, 'status') === 'updated').length,
+      1,
+    );
+    assert.equal(
+      sameVersion.filter((response) => result(response, 'error') === 'conflict').length,
+      1,
+    );
+    const staleDelete = await postForm(
+      baseUrl,
+      resourceRoute,
+      { intent: 'delete', id: resource.id, revision, confirm: 'yes' },
+      cookie,
+    );
+    assert.equal(result(staleDelete, 'error'), 'conflict');
+    const winner = await lookupResource();
+    assert.equal(winner.revision, Number(revision) + 1);
+    assert.ok([updateA.title, updateB.title].includes(winner.title));
+    const noVersion = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, intent: 'update', id: resource.id },
+      cookie,
+    );
+    assert.equal(result(noVersion, 'error'), 'conflict');
+    const invalidJson = await fetch(baseUrl + resourceRoute, {
+      method: 'POST',
+      headers: {
+        Origin: baseUrl,
+        Cookie: cookie,
+        'Content-Type': FORM_CONTENT_TYPE,
+        Accept: 'application/json',
+      },
+      body: formBody({ ...resourceFields, titleEn: 'Half', descriptionEn: '' }),
+      redirect: 'manual',
+    });
+    assert.equal(invalidJson.status, 400);
+    const fieldResult = await invalidJson.json();
+    assert.deepEqual(fieldResult, {
+      ok: false,
+      error: 'invalid',
+      fields: { titleEn: 'pair', descriptionEn: 'pair' },
+    });
     const updatedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
     assert.ok(
       updatedPublic.resources.some(
-        (item) => item.slug === resourceSlug && item.title === changedTitle,
+        (item) => item.slug === resourceSlug && item.title === winner.title,
       ),
     );
     const missingConfirm = await postForm(
       baseUrl,
       resourceRoute,
-      { intent: 'delete', id: resource.id },
+      { intent: 'delete', id: resource.id, revision: String((await lookupResource()).revision) },
       cookie,
     );
     assert.equal(result(missingConfirm, 'error'), 'confirm');
@@ -434,7 +531,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const confirmedDelete = await postForm(
       baseUrl,
       resourceRoute,
-      { intent: 'delete', id: resource.id, confirm: 'yes' },
+      {
+        intent: 'delete',
+        id: resource.id,
+        revision: String((await lookupResource()).revision),
+        confirm: 'yes',
+      },
       cookie,
     );
     assert.equal(result(confirmedDelete, 'status'), 'deleted');
@@ -474,6 +576,28 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     }
     const clamped = await (await get(baseUrl, '/en?q=' + prefix + '&page=999')).text();
     assert.match(clamped.replace(/<!--.*?-->/g, ''), /aria-current="page">Page 2 of 2/);
+    for (let index = 8; index < 10; index++) {
+      const slug = prefix + '-' + index;
+      discoverySlugs.push(slug);
+      const response = await postForm(
+        baseUrl,
+        resourceRoute,
+        { ...resourceFields, slug, title: prefix, description: 'Admin pagination fixture' },
+        cookie,
+      );
+      assert.equal(result(response, 'status'), 'created');
+    }
+    const adminPage1 = await (await get(baseUrl, '/admin/resources?q=' + prefix, cookie)).text();
+    const adminPage2 = await (
+      await get(baseUrl, '/admin/resources?q=' + prefix + '&page=2', cookie)
+    ).text();
+    assert.equal([...adminPage1.matchAll(/<article(?:\s|>)/g)].length, 8);
+    assert.equal([...adminPage2.matchAll(/<article(?:\s|>)/g)].length, 2);
+    assert.match(adminPage1, /page=2#resources/);
+    assert.match(
+      await (await get(baseUrl, '/admin/resources?q=%25', cookie)).text(),
+      /لا توجد موارد مطابقة/,
+    );
     await pool.query('DELETE FROM "Resource" WHERE "slug" = ANY($1::text[])', [discoverySlugs]);
 
     const logout = await postForm(baseUrl, '/admin/logout', {}, cookie);

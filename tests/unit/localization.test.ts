@@ -84,3 +84,22 @@ describe('persisted translations', () => {
     expect(localizeResource({ ...row, descriptionEn: null }, 'en').language).toBe('ar');
   });
 });
+
+describe('translation state and non-mutating fallback', () => {
+  it('classifies authored, exact sample and changed original state', async () => {
+    const { translationState } = await import('../../src/lib/localization');
+    const exact = {
+      slug: 'quick-start-guide',
+      title: 'دليل البدء السريع',
+      description: 'خطوات قصيرة لتشغيل المشروع وفهم بنيته الأساسية.',
+    };
+    expect(translationState(exact)).toBe('sample');
+    const changed = { ...exact, title: 'مورد بعنوان جديد' };
+    expect(translationState(changed)).toBe('original');
+    expect(localizeResource(changed, 'en').title).toBe(changed.title);
+    expect(translationState({ ...changed, titleEn: 'Edited', descriptionEn: 'Body' })).toBe(
+      'authored',
+    );
+    expect(changed.title).toBe('مورد بعنوان جديد');
+  });
+});

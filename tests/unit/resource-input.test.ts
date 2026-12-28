@@ -109,3 +109,31 @@ describe('optional English translation input', () => {
     });
   });
 });
+
+describe('resource field and revision validation', () => {
+  it('returns only field issue codes for invalid input', async () => {
+    const { resourceFieldIssues } = await import('../../src/lib/resource-input');
+    expect(
+      resourceFieldIssues(
+        new URLSearchParams({
+          slug: 'bad/slug',
+          title: ' ',
+          description: 'وصف',
+          titleEn: 'Half',
+          descriptionEn: '',
+        }),
+      ),
+    ).toEqual({ slug: 'format', title: 'required', titleEn: 'pair', descriptionEn: 'pair' });
+  });
+  it('parses nonnegative revision and rejects malformed values', () => {
+    const clear = new URLSearchParams({ intent: 'delete', id: 'a', confirm: 'yes', revision: '0' });
+    expect(parseResourceInput(clear)).toEqual({
+      ok: true,
+      value: { intent: 'delete', id: 'a', revision: 0 },
+    });
+    clear.set('revision', '-1');
+    expect(parseResourceInput(clear)).toEqual({ ok: false, error: 'invalid' });
+    clear.set('revision', '1.2');
+    expect(parseResourceInput(clear)).toEqual({ ok: false, error: 'invalid' });
+  });
+});
