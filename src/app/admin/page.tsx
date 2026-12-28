@@ -116,6 +116,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         </div>
         <nav className={styles.navigation} aria-label="تنقّل لوحة الإدارة">
           <Link href="#products">المنتجات</Link>
+          <Link href="/admin/resources">الموارد</Link>
           <form action="/admin/logout" method="post">
             <button className={styles.textButton} type="submit">
               تسجيل الخروج
