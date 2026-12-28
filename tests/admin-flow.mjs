@@ -118,6 +118,23 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const description = 'Created by the local admin integration flow.';
   const updatedDescription = 'Updated by the local admin integration flow.';
   let cookie;
+  const resourceSlug = 'smoke-' + randomBytes(12).toString('hex');
+  const resourceTitle = 'AAA ' + resourceSlug + ' مورد تجريبي';
+  const resourceFields = {
+    intent: 'create',
+    slug: resourceSlug,
+    title: resourceTitle,
+    description: 'وصف اختباري',
+  };
+  const resourceRoute = '/admin/resources/submit';
+  const lookupResource = async () =>
+    (
+      await pool.query('SELECT "id", "title", "description" FROM "Resource" WHERE "slug" = $1', [
+        resourceSlug,
+      ])
+    ).rows[0] ?? null;
+  const result = (response, key) =>
+    new URL(response.headers.get('location'), baseUrl).searchParams.get(key);
 
   try {
     const unauthenticatedPage = await get(baseUrl, '/admin');
@@ -145,6 +162,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       null,
       'unauthenticated product write must not create a row',
     );
+
+    const noResourceAccess = await get(baseUrl, '/admin/resources');
+    assert.equal(redirectPath(noResourceAccess, baseUrl), '/admin/login');
+    const anonymousResource = await postForm(baseUrl, resourceRoute, resourceFields);
+    assert.equal(redirectPath(anonymousResource, baseUrl), '/admin/login');
+    assert.equal(await lookupResource(), null);
 
     const wrongLogin = await postForm(baseUrl, '/admin/login/submit', {
       password: `${adminPassword}-wrong`,
@@ -277,6 +300,80 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       'confirm=yes should delete the product',
     );
 
+    const resourcePage = await get(baseUrl, '/admin/resources', cookie);
+    assert.equal(resourcePage.status, 200);
+    assert.match(await resourcePage.text(), /إدارة الموارد/);
+    const crossOrigin = await fetch(baseUrl + resourceRoute, {
+      method: 'POST',
+      headers: {
+        'Content-Type': FORM_CONTENT_TYPE,
+        Origin: 'https://example.invalid',
+        Cookie: cookie,
+      },
+      body: formBody(resourceFields),
+      redirect: 'manual',
+    });
+    assert.equal(crossOrigin.status, 403);
+    assert.equal(await lookupResource(), null);
+    const invalidResource = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, slug: 'bad/slug' },
+      cookie,
+    );
+    assert.equal(result(invalidResource, 'error'), 'invalid');
+    const createdResource = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
+    assert.equal(createdResource.status, 303);
+    assert.equal(result(createdResource, 'status'), 'created');
+    const resource = await lookupResource();
+    assert.ok(resource);
+    const publicArabic = await (await get(baseUrl, '/')).text();
+    assert.ok(publicArabic.includes(resourceTitle));
+    const publicEnglish = await (await get(baseUrl, '/en')).text();
+    assert.ok(publicEnglish.includes(resourceTitle));
+    assert.ok(publicEnglish.includes('Original Arabic content'));
+    const publicApi = await (await get(baseUrl, '/api/resources?limit=12')).json();
+    assert.ok(
+      publicApi.resources.some(
+        (item) => item.slug === resourceSlug && item.title === resourceTitle,
+      ),
+    );
+    const duplicate = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
+    assert.equal(result(duplicate, 'error'), 'duplicate');
+    const changedTitle = resourceTitle + ' updated';
+    const updated = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, intent: 'update', id: resource.id, title: changedTitle },
+      cookie,
+    );
+    assert.equal(result(updated, 'status'), 'updated');
+    assert.equal((await lookupResource()).title, changedTitle);
+    const updatedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
+    assert.ok(
+      updatedPublic.resources.some(
+        (item) => item.slug === resourceSlug && item.title === changedTitle,
+      ),
+    );
+    const missingConfirm = await postForm(
+      baseUrl,
+      resourceRoute,
+      { intent: 'delete', id: resource.id },
+      cookie,
+    );
+    assert.equal(result(missingConfirm, 'error'), 'confirm');
+    assert.ok(await lookupResource());
+    const confirmedDelete = await postForm(
+      baseUrl,
+      resourceRoute,
+      { intent: 'delete', id: resource.id, confirm: 'yes' },
+      cookie,
+    );
+    assert.equal(result(confirmedDelete, 'status'), 'deleted');
+    assert.equal(await lookupResource(), null);
+    const deletedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
+    assert.ok(!deletedPublic.resources.some((item) => item.slug === resourceSlug));
+
     const logout = await postForm(baseUrl, '/admin/logout', {}, cookie);
     assert.equal(logout.status, 303, 'logout should redirect with 303');
     assert.equal(redirectPath(logout, baseUrl), '/admin/login');
@@ -289,6 +386,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   } finally {
     try {
       await deleteTestProducts(pool, [productName, updatedProductName, unauthenticatedName]);
+      await pool.query('DELETE FROM "Resource" WHERE "slug" = $1', [resourceSlug]);
     } finally {
       await pool.end();
     }

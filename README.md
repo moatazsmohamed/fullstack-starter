@@ -60,6 +60,12 @@ npm run dev
 
 فحص CI يشغّل مسار الدخول والإضافة والتعديل والحذف والخروج على قاعدة مؤقتة. لتشغيله محليًا، استخدم قاعدة اختبار محلية منفصلة ومجهزة بالترحيلات، وابنِ المشروع، ثم شغّل `RUN_ADMIN_SMOKE=1 npm run test:smoke`. لا تستخدم قاعدة إنتاج لهذا الأمر.
 
+## إدارة الموارد العامة | Resource editor
+
+بعد إعداد إدارة المنتجات بنفس كلمة المرور الموثوقة وتسجيل الدخول في `/admin`، افتح **الموارد** (`/admin/resources`). يمكنك إضافة الموارد العربية وتعديل عنوانها ووصفها ومعرّفها وحذفها بعد التأكيد. تظهر التغييرات فورًا في الواجهتين العامتين، و`GET /api/resources` دون تعديل بنية الاستجابة. صفحات الموارد محدودة العدد؛ قائمة الإدارة مقسمة إلى صفحات. يجب أن يكون المعرّف فريدًا وبأحرف لاتينية صغيرة وأرقام وشرطات (مثل `quick-start-guide`). لا تنشر سرًا أو معلومات خاصة في الموارد. الترجمات الثلاث في صفحة الإنجليزية مرتبطة بنصوص المثال الأصلية؛ أي نص جديد أو معدل يُعرض بالنص الأصلي مع إشارة اللغة. لا توجد ترحيلات أو حزم جديدة.
+
+The editor uses the same closed-by-default single-admin session, exact Origin check, bounded form body and native POST/redirect workflow as the product panel. The resource API remains public and read-only. The integration smoke tests reject anonymous and cross-origin writes, duplicate identifiers and unconfirmed deletion, then verify the resource lifecycle in the public UI and API.
+
 ## فين تعدّل؟
 
 | المكان                                             | دوره                                                         |
