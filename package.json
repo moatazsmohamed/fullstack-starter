@@ -22,7 +22,8 @@
     "db:deploy": "prisma migrate deploy",
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
-    "setup": "npm run db:generate && npm run db:deploy && npm run db:seed"
+    "setup": "npm run db:generate && npm run db:deploy && npm run db:seed",
+    "test:a11y": "node tests/smoke.mjs --a11y"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
@@ -37,12 +38,14 @@
     "tailwindcss": "^4.3.5"
   },
   "devDependencies": {
+    "@axe-core/playwright": "4.14.1",
     "@types/node": "^26",
     "@types/pg": "^8",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^10",
     "eslint-config-next": "16.5.1",
+    "playwright": "1.66.1",
     "prettier": "^3",
     "prisma": "7.10.1",
     "tsx": "^4",

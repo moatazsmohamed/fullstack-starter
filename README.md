@@ -129,3 +129,19 @@ Search terms are literal (including SQL wildcard characters), limited to 80 char
 Click any resource title to open its shareable detail page: Arabic `/resources/<slug>`, English `/en/resources/<slug>`. The locale switch stays on the same resource. Detail page metadata uses the displayed title and description, and untranslated content is marked with its original Arabic language/direction. Unknown or invalid slugs return a localized 404; temporary storage failures show a distinct unavailable state and request noindex.
 
 The first keyboard Tab reveals a skip link to the resource search. On detail pages use **Copy link** (Clipboard API, if allowed) or the direct link and browser address bar without JavaScript. Only public resource fields are read; the admin and JSON API retain their existing behavior.
+
+### Accessibility verification
+
+Detail breadcrumbs use localized semantic navigation and mark the current resource. The UI honors reduced motion. To run the optional, local-only Chromium accessibility check:
+
+```sh
+npm ci
+npx playwright install chromium
+npm run setup
+npm run build
+npm run test:a11y
+```
+
+Use a disposable loopback PostgreSQL database and `SMOKE_HOST=127.0.0.1` (the same local-only environment as the smoke test). The check starts and stops the built app, runs axe WCAG A/AA rules on both public catalogs and detail routes, prints actionable rule targets on failure, checks accessible search labels and keyboard focus, tests 320 CSS px (the 1280px desktop at 400% reflow equivalent), and proves reduced-motion overrides applied. It prints accessibility-tree order for manual review. On restricted test machines optionally set `PLAYWRIGHT_CHROMIUM_EXECUTABLE` to an installed Chromium binary; no browser downloads are needed at runtime.
+
+Automated rule checks and accessibility-tree snapshots are not a full accessibility certification or native screen-reader speech test. Manual screen-reader review in both languages (Update 21) remains outstanding. See [Accessibility verification](docs/ACCESSIBILITY.md) for exact observed counts and the remaining native checklist.

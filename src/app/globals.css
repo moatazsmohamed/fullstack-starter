@@ -16,7 +16,7 @@
 
 body {
   margin: 0;
-  min-width: 320px;
+  min-width: 0;
 }
 
 main {
@@ -28,5 +28,16 @@ main {
 @media (max-width: 520px) {
   main {
     padding-top: 32px;
+  }
+}
+
+/* Honor reduced-motion across future UI additions, including native anchor scrolling. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+    scroll-behavior: auto !important;
   }
 }
