@@ -381,3 +381,40 @@
   text-decoration: underline;
   text-underline-offset: 4px;
 }
+
+.categoryControl {
+  display: grid;
+  gap: 4px;
+  flex: 1 1 150px;
+  min-width: 0;
+}
+
+.categoryControl select {
+  width: 100%;
+  min-height: 44px;
+  box-sizing: border-box;
+  border: 1px solid #9ab3a4;
+  border-radius: 8px;
+  padding: 10px;
+  color: #174d3e;
+  background: #fff;
+  font: inherit;
+}
+
+.categoryControl select:focus-visible {
+  outline: 3px solid #a15913;
+  outline-offset: 3px;
+}
+
+.categoryBadge {
+  display: inline-block;
+  align-self: flex-start;
+  width: fit-content;
+  max-width: 100%;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: #e3efe7;
+  color: #174d3e;
+  font-size: 0.8rem;
+  font-weight: 700;
+}

@@ -94,6 +94,34 @@ export async function verifyTranslationMigration() {
         },
       ],
     );
+    const beforeCategory = (await client.query('SELECT * FROM "Resource"')).rows;
+    await client.query(
+      await readFile(
+        new URL('../prisma/migrations/0006_resource_category/migration.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    const afterCategory = (await client.query('SELECT * FROM "Resource"')).rows;
+    assert.deepEqual(
+      afterCategory.map((record) =>
+        Object.fromEntries(Object.entries(record).filter(([key]) => key !== 'category')),
+      ),
+      beforeCategory,
+    );
+    assert.equal(afterCategory[0].category, 'general');
+    await client.query('SAVEPOINT invalid_category');
+    await assert.rejects(client.query('UPDATE "Resource" SET category = $1', ['made-up']), {
+      code: '22P02',
+    });
+    await client.query('ROLLBACK TO SAVEPOINT invalid_category');
+    await client.query('UPDATE "Resource" SET category = $1', ['frontend']);
+    assert.equal(
+      (await client.query('SELECT category FROM "Resource"')).rows[0].category,
+      'frontend',
+    );
+    console.log(
+      'Category migration proof passed: existing rows retain every field and default to general; invalid enum keys rejected.',
+    );
     console.log(
       'Translation and revision migration proof passed: legacy Arabic record and authored pair preserved, partial pair rejected, existing revision starts at zero.',
     );

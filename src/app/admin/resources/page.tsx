@@ -91,6 +91,7 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
         id: true,
         revision: true,
         status: true,
+        category: true,
         slug: true,
         title: true,
         description: true,

@@ -10,6 +10,12 @@ import {
 } from '@/lib/resource-input';
 import styles from '../admin.module.css';
 import type { ResourceStatus } from '@/lib/resource-status';
+import {
+  categoryCopy,
+  defaultResourceCategory,
+  resourceCategories,
+  type ResourceCategory,
+} from '@/lib/resource-category';
 export type Resource = {
   id: string;
   slug: string;
@@ -17,6 +23,7 @@ export type Resource = {
   description: string;
   revision: number;
   status: ResourceStatus;
+  category: ResourceCategory;
   titleEn: string | null;
   descriptionEn: string | null;
 };
@@ -40,7 +47,9 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
             : value === 'pair'
               ? 'أدخل حقلي الترجمة معًا أو امسحهما معًا.'
               : value === 'duplicate'
-                ? 'المعرّف مستخدم بالفعل.'
+                ? field === 'category'
+                  ? 'أرسل تصنيفًا واحدًا فقط.'
+                  : 'المعرّف مستخدم بالفعل.'
                 : 'راجع صيغة هذا الحقل.'}
       </p>
     ) : null;
@@ -142,6 +151,23 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
           />
           <small id={'slug-hint-' + key}>أحرف إنجليزية صغيرة وأرقام وشرطات فقط.</small>
           {fieldError('slug')}
+        </div>
+        <div className={styles.field + ' ' + styles.fullField}>
+          <label htmlFor={'category-' + key}>{categoryCopy.ar.label}</label>
+          <select
+            id={'category-' + key}
+            name="category"
+            defaultValue={resource?.category ?? defaultResourceCategory}
+            aria-invalid={Boolean(issue('category'))}
+            aria-describedby={described('category')}
+          >
+            {resourceCategories.map((category) => (
+              <option key={category} value={category}>
+                {categoryCopy.ar.categories[category]}
+              </option>
+            ))}
+          </select>
+          {fieldError('category')}
         </div>
         <div className={styles.field + ' ' + styles.fullField}>
           <label htmlFor={'description-' + key}>وصف المورد</label>

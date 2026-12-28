@@ -11,6 +11,9 @@ const locales = [
     title: 'دليل البدء السريع',
     skip: 'انتقل إلى البحث في الموارد',
     search: 'ابحث في الموارد',
+    category: 'التصنيف',
+    filterLabel: 'الأدلة',
+    clear: 'مسح البحث',
     breadcrumb: 'مسار التنقّل',
     back: 'العودة إلى مكتبة الموارد',
     share: 'مشاركة المورد',
@@ -25,6 +28,9 @@ const locales = [
     title: 'Quick-start guide',
     skip: 'Skip to resource search',
     search: 'Search resources',
+    category: 'Category',
+    filterLabel: 'Guides',
+    clear: 'Clear search',
     breadcrumb: 'Breadcrumb',
     back: 'Back to resource library',
     share: 'Share this resource',
@@ -125,6 +131,26 @@ export async function runAccessibilityFlow(baseUrl) {
       const catalogSnapshot = await page.locator('main').ariaSnapshot();
       assertReadingOrder(catalogSnapshot, [labels.skip, labels.search, labels.title]);
 
+      const category = page.getByRole('combobox', { name: labels.category, exact: true });
+      assert.equal(await category.count(), 1);
+      await page.keyboard.press('Tab');
+      assert.equal(await page.evaluate(() => document.activeElement?.id), 'resource-category');
+      const categoryOutline = await focusOutline(page);
+      assert.ok(categoryOutline.width >= 2 && categoryOutline.style !== 'none');
+      await page.keyboard.press('ArrowDown'); // general
+      await page.keyboard.press('ArrowDown'); // guides
+      assert.equal(await category.inputValue(), 'guides');
+      await page.keyboard.press('Tab');
+      await page.keyboard.press('Enter');
+      await page.waitForURL((url) => url.searchParams.get('category') === 'guides');
+      assert.equal(await page.locator('article').count(), 1);
+      assert.equal(
+        await page.locator('[data-category="guides"]').textContent(),
+        labels.filterLabel,
+      );
+      assert.equal(await category.inputValue(), 'guides');
+      await checkRules(page, labels.home + '?category=guides');
+      await page.goto(baseUrl + labels.home);
       // 320 CSS px is also the reflow viewport equivalent of a 1280px desktop at 400%.
       await page.setViewportSize({ width: 320, height: 800 });
       await checkReflow(page, labels.home + ' at 320 CSS px');

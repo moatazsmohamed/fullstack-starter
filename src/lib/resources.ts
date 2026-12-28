@@ -10,6 +10,7 @@ import { matchingTranslatedSources, type Locale } from './localization';
 import { getPrisma } from './db';
 import { parseResourceLimit } from './resource-query';
 import { publicResourceWhere } from './resource-status';
+import type { ResourceCategory } from './resource-category';
 
 export type ResourceSummary = {
   slug: string;
@@ -55,7 +56,7 @@ export async function listResources(limitValue?: string | null): Promise<Resourc
 }
 
 export type DiscoveryResult = {
-  resources: ResourceWithTranslation[];
+  resources: (ResourceWithTranslation & { category: ResourceCategory })[];
   total: number;
   page: number;
   pageCount: number;
@@ -67,27 +68,30 @@ export async function discoverResources(
   locale: Locale,
 ): Promise<DiscoveryResult> {
   const escaped = escapeSearch(params.q);
-  const where: Prisma.ResourceWhereInput = params.q
-    ? {
-        ...publicResourceWhere,
-        OR: [
-          { title: { contains: escaped, mode: 'insensitive' } },
-          { description: { contains: escaped, mode: 'insensitive' } },
-          { slug: { contains: escaped, mode: 'insensitive' } },
-          ...(locale === 'en'
-            ? [
-                { titleEn: { contains: escaped, mode: 'insensitive' as const } },
-                { descriptionEn: { contains: escaped, mode: 'insensitive' as const } },
-              ]
-            : []),
-          ...matchingTranslatedSources(params.q, locale).map((source) => ({
-            ...source,
-            titleEn: null,
-            descriptionEn: null,
-          })),
-        ],
-      }
-    : publicResourceWhere;
+  const where: Prisma.ResourceWhereInput = {
+    ...publicResourceWhere,
+    ...(params.category ? { category: params.category } : {}),
+    ...(params.q
+      ? {
+          OR: [
+            { title: { contains: escaped, mode: 'insensitive' } },
+            { description: { contains: escaped, mode: 'insensitive' } },
+            { slug: { contains: escaped, mode: 'insensitive' } },
+            ...(locale === 'en'
+              ? [
+                  { titleEn: { contains: escaped, mode: 'insensitive' as const } },
+                  { descriptionEn: { contains: escaped, mode: 'insensitive' as const } },
+                ]
+              : []),
+            ...matchingTranslatedSources(params.q, locale).map((source) => ({
+              ...source,
+              titleEn: null,
+              descriptionEn: null,
+            })),
+          ],
+        }
+      : {}),
+  };
   try {
     const model = getPrisma().resource;
     const total = await model.count({ where });
@@ -98,7 +102,14 @@ export async function discoverResources(
       orderBy: [{ title: 'asc' }, { slug: 'asc' }],
       skip: (page - 1) * DISCOVERY_PAGE_SIZE,
       take: DISCOVERY_PAGE_SIZE,
-      select: { slug: true, title: true, description: true, titleEn: true, descriptionEn: true },
+      select: {
+        slug: true,
+        title: true,
+        description: true,
+        titleEn: true,
+        descriptionEn: true,
+        category: true,
+      },
     });
     return { resources, total, page, pageCount, capped: total > pageCount * DISCOVERY_PAGE_SIZE };
   } catch {
