@@ -59,8 +59,22 @@ export async function verifyTranslationMigration() {
       (await client.query('SELECT id,slug,title,description FROM "Resource"')).rows,
       before,
     );
+    await client.query(
+      await readFile(
+        new URL('../prisma/migrations/0004_resource_revision/migration.sql', import.meta.url),
+        'utf8',
+      ),
+    );
+    assert.deepEqual(
+      (await client.query('SELECT id,slug,title,description FROM "Resource"')).rows,
+      before,
+    );
+    assert.deepEqual(
+      (await client.query('SELECT revision, "titleEn", "descriptionEn" FROM "Resource"')).rows,
+      [{ revision: 0, titleEn: 'English title', descriptionEn: 'English body' }],
+    );
     console.log(
-      'Translation migration proof passed: seeded legacy Arabic record preserved, nullable English pair accepted, partial pair rejected.',
+      'Translation and revision migration proof passed: legacy Arabic record and authored pair preserved, partial pair rejected, existing revision starts at zero.',
     );
   } finally {
     try {

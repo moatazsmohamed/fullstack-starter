@@ -3,11 +3,15 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { isAdmin } from '@/lib/admin-auth';
 import { getPrisma } from '@/lib/db';
+import type { Prisma } from '@/generated/prisma/client';
 import {
-  RESOURCE_SLUG_MAX,
-  RESOURCE_TITLE_MAX,
-  RESOURCE_DESCRIPTION_MAX,
-} from '@/lib/resource-input';
+  parseDiscoveryParams,
+  escapeSearch,
+  DISCOVERY_MAX_PAGE,
+  DISCOVERY_QUERY_MAX,
+} from '@/lib/discovery';
+import { translationState } from '@/lib/localization';
+import { ResourceForm, type Resource } from './resource-form';
 import styles from '../admin.module.css';
 
 export const metadata: Metadata = {
@@ -28,98 +32,9 @@ const errors = {
   missing: 'لم يتم العثور على المورد المطلوب.',
   confirm: 'فعّل مربع تأكيد الحذف قبل الإرسال.',
   unavailable: 'الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.',
+  conflict: 'تغيّر المورد أو انتهت صلاحية نسخة النموذج. راجع أحدث البيانات ثم حاول مجددًا.',
 } as const;
-type Resource = {
-  id: string;
-  slug: string;
-  title: string;
-  description: string;
-  titleEn: string | null;
-  descriptionEn: string | null;
-};
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
-
-function ResourceForm({ resource }: { resource?: Resource }) {
-  const key = resource?.id ?? 'new';
-  return (
-    <form action="/admin/resources/submit" method="post" className={styles.form}>
-      <input type="hidden" name="intent" value={resource ? 'update' : 'create'} />
-      {resource && <input type="hidden" name="id" value={resource.id} />}
-      <div className={styles.formGrid}>
-        <div className={styles.field}>
-          <label htmlFor={'title-' + key}>عنوان المورد</label>
-          <input
-            id={'title-' + key}
-            name="title"
-            dir="auto"
-            required
-            maxLength={RESOURCE_TITLE_MAX}
-            defaultValue={resource?.title}
-          />
-        </div>
-        <div className={styles.field}>
-          <label htmlFor={'slug-' + key}>المعرّف (Slug)</label>
-          <input
-            id={'slug-' + key}
-            name="slug"
-            dir="ltr"
-            required
-            maxLength={RESOURCE_SLUG_MAX}
-            pattern="[a-z0-9]+(?:-[a-z0-9]+)*"
-            aria-describedby={'slug-hint-' + key}
-            defaultValue={resource?.slug}
-            placeholder="example-resource"
-          />
-          <small id={'slug-hint-' + key}>أحرف إنجليزية صغيرة وأرقام وشرطات فقط.</small>
-        </div>
-        <div className={styles.field + ' ' + styles.fullField}>
-          <label htmlFor={'description-' + key}>وصف المورد</label>
-          <textarea
-            id={'description-' + key}
-            name="description"
-            dir="auto"
-            required
-            maxLength={RESOURCE_DESCRIPTION_MAX}
-            rows={3}
-            defaultValue={resource?.description}
-          />
-        </div>
-        <div className={styles.field + ' ' + styles.fullField}>
-          <label htmlFor={'title-en-' + key}>العنوان بالإنجليزية (اختياري)</label>
-          <input
-            id={'title-en-' + key}
-            name="titleEn"
-            dir="auto"
-            lang="en"
-            maxLength={RESOURCE_TITLE_MAX}
-            defaultValue={resource?.titleEn ?? ''}
-            aria-describedby={'translation-hint-' + key}
-          />
-          <small id={'translation-hint-' + key}>
-            أدخل الحقلين بالإنجليزية معًا، أو اتركهما فارغين للاحتفاظ بالعرض العربي الأصلي. لا توجد
-            ترجمة تلقائية.
-          </small>
-        </div>
-        <div className={styles.field + ' ' + styles.fullField}>
-          <label htmlFor={'description-en-' + key}>الوصف بالإنجليزية (اختياري)</label>
-          <textarea
-            id={'description-en-' + key}
-            name="descriptionEn"
-            dir="auto"
-            lang="en"
-            maxLength={RESOURCE_DESCRIPTION_MAX}
-            rows={3}
-            defaultValue={resource?.descriptionEn ?? ''}
-            aria-describedby={'translation-hint-' + key}
-          />
-        </div>
-      </div>
-      <button className={styles.primaryButton} type="submit">
-        {resource ? 'حفظ التعديلات' : 'إضافة المورد'}
-      </button>
-    </form>
-  );
-}
 
 export default async function ResourcesAdmin({ searchParams }: { searchParams: SearchParams }) {
   if (!(await isAdmin().catch(() => false))) redirect('/admin/login');
@@ -132,24 +47,41 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
     typeof params.error === 'string' && Object.hasOwn(errors, params.error)
       ? errors[params.error as keyof typeof errors]
       : null;
-  const page =
-    typeof params.page === 'string' && /^\d{1,9}$/.test(params.page)
-      ? Math.max(1, Number(params.page))
-      : 1;
+  const { q, page } = parseDiscoveryParams(params);
+  const term = escapeSearch(q);
+  const where: Prisma.ResourceWhereInput = q
+    ? {
+        OR: [
+          { slug: { contains: term, mode: 'insensitive' } },
+          { title: { contains: term, mode: 'insensitive' } },
+          { description: { contains: term, mode: 'insensitive' } },
+          { titleEn: { contains: term, mode: 'insensitive' } },
+          { descriptionEn: { contains: term, mode: 'insensitive' } },
+        ],
+      }
+    : {};
+  function pageLink(page: number) {
+    const query = new URLSearchParams();
+    if (q) query.set('q', q);
+    if (page > 1) query.set('page', String(page));
+    return '/admin/resources' + (query.toString() ? '?' + query : '') + '#resources';
+  }
   let resources: Resource[] = [];
   let total = 0;
   let currentPage = page;
   let unavailable = false;
   try {
     const model = getPrisma().resource;
-    total = await model.count();
-    currentPage = Math.min(page, Math.max(1, Math.ceil(total / PAGE_SIZE)));
+    total = await model.count({ where });
+    currentPage = Math.min(page, DISCOVERY_MAX_PAGE, Math.max(1, Math.ceil(total / PAGE_SIZE)));
     resources = await model.findMany({
-      orderBy: [{ title: 'asc' }, { id: 'asc' }],
+      where,
+      orderBy: [{ title: 'asc' }, { slug: 'asc' }],
       skip: (currentPage - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
       select: {
         id: true,
+        revision: true,
         slug: true,
         title: true,
         description: true,
@@ -160,7 +92,7 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
   } catch {
     unavailable = true;
   }
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = Math.min(DISCOVERY_MAX_PAGE, Math.max(1, Math.ceil(total / PAGE_SIZE)));
 
   return (
     <main className={styles.adminShell} dir="rtl">
@@ -216,8 +148,23 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
             <p className={styles.countLabel}>{new Intl.NumberFormat('ar-EG').format(total)} مورد</p>
           )}
         </div>
+        <form className={styles.form} action="/admin/resources" method="get" role="search">
+          <label htmlFor="admin-resource-query">البحث في الموارد</label>
+          <input
+            id="admin-resource-query"
+            name="q"
+            type="search"
+            dir="auto"
+            defaultValue={q}
+            maxLength={DISCOVERY_QUERY_MAX}
+          />
+          <button className={styles.primaryButton} type="submit">
+            بحث
+          </button>
+          {q && <Link href="/admin/resources">مسح البحث</Link>}
+        </form>
         {!unavailable && !resources.length && (
-          <p className={styles.emptyState}>لا توجد موارد بعد.</p>
+          <p className={styles.emptyState}>{q ? 'لا توجد موارد مطابقة.' : 'لا توجد موارد بعد.'}</p>
         )}
         <div className={styles.productList}>
           {resources.map((resource) => (
@@ -225,10 +172,20 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
               <h3>
                 <bdi>{resource.title}</bdi>
               </h3>
-              <ResourceForm resource={resource} />
+              <p className={styles.translationBadge} data-translation={translationState(resource)}>
+                {
+                  {
+                    authored: 'ترجمة إنجليزية مضافة',
+                    sample: 'ترجمة نموذجية مطابقة',
+                    original: 'لا توجد ترجمة إنجليزية؛ النص العربي الأصلي',
+                  }[translationState(resource)]
+                }
+              </p>
+              <ResourceForm key={resource.id + '-' + resource.revision} resource={resource} />
               <form className={styles.deleteForm} action="/admin/resources/submit" method="post">
                 <input type="hidden" name="intent" value="delete" />
                 <input type="hidden" name="id" value={resource.id} />
+                <input type="hidden" name="revision" value={resource.revision} />
                 <label className={styles.confirmLabel}>
                   <input type="checkbox" name="confirm" value="yes" required />
                   <span>أؤكد حذف هذا المورد نهائيًا من الواجهة العامة</span>
@@ -242,16 +199,12 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
         </div>
         {!unavailable && totalPages > 1 && (
           <nav className={styles.pagination} aria-label="صفحات الموارد">
-            {currentPage > 1 ? (
-              <Link href={'/admin/resources?page=' + (currentPage - 1) + '#resources'}>السابق</Link>
-            ) : (
-              <span />
-            )}
+            {currentPage > 1 ? <Link href={pageLink(currentPage - 1)}>السابق</Link> : <span />}
             <span aria-current="page">
               صفحة {currentPage} من {totalPages}
             </span>
             {currentPage < totalPages ? (
-              <Link href={'/admin/resources?page=' + (currentPage + 1) + '#resources'}>التالي</Link>
+              <Link href={pageLink(currentPage + 1)}>التالي</Link>
             ) : (
               <span />
             )}

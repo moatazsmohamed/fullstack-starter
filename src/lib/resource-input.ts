@@ -15,12 +15,13 @@ export type ResourceInput =
   | {
       intent: 'update';
       id: string;
+      revision?: number;
       slug: string;
       title: string;
       description: string;
       translation?: TranslationInput;
     }
-  | { intent: 'delete'; id: string };
+  | { intent: 'delete'; id: string; revision?: number };
 export type ResourceInputResult =
   { ok: true; value: ResourceInput } | { ok: false; error: 'invalid' | 'confirm' | 'missing' };
 
@@ -36,9 +37,9 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   const intent = form.get('intent');
   const permitted =
     intent === 'delete'
-      ? ['intent', 'id', 'confirm']
+      ? ['intent', 'id', 'confirm', 'revision']
       : intent === 'update'
-        ? ['intent', 'id', 'slug', 'title', 'description', 'titleEn', 'descriptionEn']
+        ? ['intent', 'id', 'slug', 'title', 'description', 'titleEn', 'descriptionEn', 'revision']
         : ['intent', 'slug', 'title', 'description', 'titleEn', 'descriptionEn'];
   for (const key of form.keys()) {
     if (!permitted.includes(key) || form.getAll(key).length !== 1) {
@@ -55,47 +56,75 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
       return { ok: false, error: 'invalid' };
     }
   }
-  if (intent === 'delete') {
-    if (form.get('confirm') !== 'yes') return { ok: false, error: 'confirm' };
-    return { ok: true, value: { intent, id } };
-  }
-
-  const slug = form.get('slug')?.trim() ?? '';
-  const title = form.get('title')?.trim() ?? '';
-  const description = form.get('description')?.trim() ?? '';
+  const revisionText = form.get('revision');
+  const revision = revisionText === null ? undefined : Number(revisionText);
   if (
-    !slug ||
-    slug.length > RESOURCE_SLUG_MAX ||
-    !/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug) ||
-    !title ||
-    title.length > RESOURCE_TITLE_MAX ||
-    hasControl(title) ||
-    !description ||
-    description.length > RESOURCE_DESCRIPTION_MAX ||
-    hasControl(description, true)
+    revisionText !== null &&
+    (!/^\d{1,10}$/.test(revisionText) || !Number.isSafeInteger(revision) || revision! > 2147483646)
   ) {
     return { ok: false, error: 'invalid' };
   }
-  const hasTitleEn = form.has('titleEn');
-  const hasDescriptionEn = form.has('descriptionEn');
+  const version = revision === undefined ? {} : { revision };
+  if (intent === 'delete') {
+    if (form.get('confirm') !== 'yes') return { ok: false, error: 'confirm' };
+    return { ok: true, value: { intent, id, ...version } };
+  }
+
+  const issues = resourceFieldIssues(form);
+  if (Object.keys(issues).length) return { ok: false, error: 'invalid' };
+  const slug = form.get('slug')!.trim();
+  const title = form.get('title')!.trim();
+  const description = form.get('description')!.trim();
   let translation: TranslationInput | undefined;
-  if (hasTitleEn || hasDescriptionEn) {
-    if (!hasTitleEn || !hasDescriptionEn) return { ok: false, error: 'invalid' };
-    const titleEn = form.get('titleEn')?.trim() ?? '';
-    const descriptionEn = form.get('descriptionEn')?.trim() ?? '';
-    if (
-      Boolean(titleEn) !== Boolean(descriptionEn) ||
-      titleEn.length > RESOURCE_TITLE_MAX ||
-      descriptionEn.length > RESOURCE_DESCRIPTION_MAX ||
-      hasControl(titleEn) ||
-      hasControl(descriptionEn, true)
-    )
-      return { ok: false, error: 'invalid' };
-    translation = { titleEn: titleEn || null, descriptionEn: descriptionEn || null };
+  if (form.has('titleEn') || form.has('descriptionEn')) {
+    translation = {
+      titleEn: form.get('titleEn')!.trim() || null,
+      descriptionEn: form.get('descriptionEn')!.trim() || null,
+    };
   }
   const content = { slug, title, description, ...(translation ? { translation } : {}) };
   return {
     ok: true,
-    value: intent === 'create' ? { intent, ...content } : { intent, id, ...content },
+    value: intent === 'create' ? { intent, ...content } : { intent, id, ...version, ...content },
   };
+}
+
+export type ResourceField = 'slug' | 'title' | 'description' | 'titleEn' | 'descriptionEn';
+export type ResourceFieldIssue = 'required' | 'format' | 'length' | 'pair' | 'duplicate';
+export type ResourceFieldIssues = Partial<Record<ResourceField, ResourceFieldIssue>>;
+
+export function resourceFieldIssues(form: URLSearchParams): ResourceFieldIssues {
+  const issues: ResourceFieldIssues = {};
+  const slug = form.get('slug')?.trim() ?? '';
+  const title = form.get('title')?.trim() ?? '';
+  const description = form.get('description')?.trim() ?? '';
+  if (!slug) issues.slug = 'required';
+  else if (slug.length > RESOURCE_SLUG_MAX) issues.slug = 'length';
+  else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) issues.slug = 'format';
+  for (const [field, value, max, multiline] of [
+    ['title', title, RESOURCE_TITLE_MAX, false],
+    ['description', description, RESOURCE_DESCRIPTION_MAX, true],
+  ] as const) {
+    if (!value) issues[field] = 'required';
+    else if (value.length > max) issues[field] = 'length';
+    else if (hasControl(value, multiline)) issues[field] = 'format';
+  }
+  if (form.has('titleEn') || form.has('descriptionEn')) {
+    const enTitle = form.get('titleEn')?.trim() ?? '';
+    const enDescription = form.get('descriptionEn')?.trim() ?? '';
+    if (
+      !form.has('titleEn') ||
+      !form.has('descriptionEn') ||
+      Boolean(enTitle) !== Boolean(enDescription)
+    ) {
+      issues.titleEn = 'pair';
+      issues.descriptionEn = 'pair';
+    } else {
+      if (enTitle.length > RESOURCE_TITLE_MAX) issues.titleEn = 'length';
+      else if (hasControl(enTitle)) issues.titleEn = 'format';
+      if (enDescription.length > RESOURCE_DESCRIPTION_MAX) issues.descriptionEn = 'length';
+      else if (hasControl(enDescription, true)) issues.descriptionEn = 'format';
+    }
+  }
+  return issues;
 }
