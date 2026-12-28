@@ -72,3 +72,40 @@ describe('resource admin input', () => {
     ).toEqual({ ok: true, value: { intent: 'delete', id: 'abc' } });
   });
 });
+
+describe('optional English translation input', () => {
+  const create = (extra: Record<string, string>) =>
+    new URLSearchParams({
+      intent: 'create',
+      slug: 'translation-test',
+      title: 'مورد',
+      description: 'وصف',
+      ...extra,
+    });
+  it('accepts paired English fields', () => {
+    expect(
+      parseResourceInput(
+        create({ titleEn: 'English title', descriptionEn: 'English description' }),
+      ),
+    ).toMatchObject({
+      ok: true,
+      value: { translation: { titleEn: 'English title', descriptionEn: 'English description' } },
+    });
+  });
+  it('clears a pair when both are empty', () => {
+    expect(parseResourceInput(create({ titleEn: '', descriptionEn: '' }))).toMatchObject({
+      ok: true,
+      value: { translation: { titleEn: null, descriptionEn: null } },
+    });
+  });
+  it.each([
+    { titleEn: 'Only title' },
+    { titleEn: 'Title', descriptionEn: '' },
+    { titleEn: 'a'.repeat(121), descriptionEn: 'Description' },
+  ])('rejects incomplete or excessive entries %s', (fields) => {
+    expect(parseResourceInput(create(fields as Record<string, string>))).toEqual({
+      ok: false,
+      error: 'invalid',
+    });
+  });
+});

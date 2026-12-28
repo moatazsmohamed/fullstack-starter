@@ -143,6 +143,7 @@ async function main() {
   const baseUrl = serviceBaseUrl(port);
   const adminPassword = randomBytes(32).toString('base64url');
   const childEnv = { ...process.env };
+  childEnv.PUBLIC_SITE_URL = baseUrl;
   delete childEnv.ADMIN_PASSWORD;
   delete childEnv.ADMIN_ORIGIN;
   if (runAdminSmoke) {
@@ -170,6 +171,22 @@ async function main() {
     assert.match(homeHtml, /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
     assert.match(homeHtml, /href="\/en"/);
     assert.match(homeHtml, /aria-current="page"/);
+    assert.match(homeHtml, /href="\/icon-ar.svg"/);
+    const robots = await fetch(baseUrl + '/robots.txt');
+    assert.equal(robots.status, 200);
+    const robotsText = await robots.text();
+    assert.match(robotsText, /Disallow: \/admin/);
+    assert.ok(robotsText.includes('Sitemap: ' + baseUrl + '/sitemap.xml'));
+    const sitemap = await fetch(baseUrl + '/sitemap.xml');
+    assert.equal(sitemap.status, 200);
+    const sitemapXml = await sitemap.text();
+    assert.ok(sitemapXml.includes(baseUrl + '/resources/quick-start-guide'));
+    assert.ok(sitemapXml.includes(baseUrl + '/en/resources/quick-start-guide'));
+    assert.ok(!sitemapXml.includes('/admin'));
+    assert.ok(!sitemapXml.includes('?q='));
+    assert.equal((await fetch(baseUrl + '/icon-ar.svg')).status, 200);
+    assert.equal((await fetch(baseUrl + '/icon-en.svg')).status, 200);
+
     const apiPayload = await readJson(`${baseUrl}/api/resources`);
 
     assert.ok(
@@ -198,6 +215,7 @@ async function main() {
     assert.equal(englishResponse.status, 200);
     const englishHtml = await englishResponse.text();
     assert.match(englishHtml, /<html[^>]+lang="en"[^>]+dir="ltr"/i);
+    assert.match(englishHtml, /href="\/icon-en.svg"/);
     assert.match(englishHtml, /href="\/"/);
     assert.match(englishHtml, /Quick-start guide/);
     assert.match(englishHtml, /RTL interface notes/);
@@ -246,7 +264,17 @@ async function main() {
     ]) {
       const response = await fetch(baseUrl + path);
       assert.equal(response.status, 404, path + ' should return proper HTTP 404');
-      assert.ok((await response.text()).includes(message));
+      const missingHtml = await response.text();
+      assert.ok(missingHtml.includes(message));
+      // Next's 404 boundary inherits its locale layout metadata; the visible 404 is localized and noindexed.
+      assert.ok(
+        missingHtml.includes(
+          path.startsWith('/en/')
+            ? '<title>Fullstack Starter | Resource library</title>'
+            : '<title>قالب فل ستاك | مكتبة الموارد</title>',
+        ),
+      );
+      assert.match(missingHtml, /name="robots" content="noindex/);
     }
 
     const adminLoginResponse = await fetch(`${baseUrl}/admin/login`);
@@ -255,6 +283,8 @@ async function main() {
 
     if (runAdminSmoke) {
       await runAdminFlow({ baseUrl, adminPassword });
+      const { verifyTranslationMigration } = await import('./translation-migration.mjs');
+      await verifyTranslationMigration();
     }
 
     if (runA11y) {

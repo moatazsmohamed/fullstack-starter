@@ -16,6 +16,11 @@ export type ResourceSummary = {
   description: string;
 };
 
+export type ResourceWithTranslation = ResourceSummary & {
+  titleEn?: string | null;
+  descriptionEn?: string | null;
+};
+
 export class ResourceStoreUnavailableError extends Error {
   constructor() {
     super('Resource store is unavailable');
@@ -48,7 +53,7 @@ export async function listResources(limitValue?: string | null): Promise<Resourc
 }
 
 export type DiscoveryResult = {
-  resources: ResourceSummary[];
+  resources: ResourceWithTranslation[];
   total: number;
   page: number;
   pageCount: number;
@@ -66,7 +71,17 @@ export async function discoverResources(
           { title: { contains: escaped, mode: 'insensitive' } },
           { description: { contains: escaped, mode: 'insensitive' } },
           { slug: { contains: escaped, mode: 'insensitive' } },
-          ...matchingTranslatedSources(params.q, locale),
+          ...(locale === 'en'
+            ? [
+                { titleEn: { contains: escaped, mode: 'insensitive' as const } },
+                { descriptionEn: { contains: escaped, mode: 'insensitive' as const } },
+              ]
+            : []),
+          ...matchingTranslatedSources(params.q, locale).map((source) => ({
+            ...source,
+            titleEn: null,
+            descriptionEn: null,
+          })),
         ],
       }
     : {};
@@ -80,7 +95,7 @@ export async function discoverResources(
       orderBy: [{ title: 'asc' }, { slug: 'asc' }],
       skip: (page - 1) * DISCOVERY_PAGE_SIZE,
       take: DISCOVERY_PAGE_SIZE,
-      select: { slug: true, title: true, description: true },
+      select: { slug: true, title: true, description: true, titleEn: true, descriptionEn: true },
     });
     return { resources, total, page, pageCount, capped: total > pageCount * DISCOVERY_PAGE_SIZE };
   } catch {
@@ -88,12 +103,12 @@ export async function discoverResources(
   }
 }
 
-export async function getResourceBySlug(slug: string): Promise<ResourceSummary | null> {
+export async function getResourceBySlug(slug: string): Promise<ResourceWithTranslation | null> {
   if (!isResourceSlug(slug)) return null;
   try {
     return await getPrisma().resource.findUnique({
       where: { slug },
-      select: { slug: true, title: true, description: true },
+      select: { slug: true, title: true, description: true, titleEn: true, descriptionEn: true },
     });
   } catch {
     throw new ResourceStoreUnavailableError();

@@ -8,10 +8,12 @@ datasource db {
 }
 
 model Resource {
-  id          String @id @default(cuid())
-  slug        String @unique
-  title       String
-  description String
+  id            String  @id @default(cuid())
+  slug          String  @unique
+  title         String
+  description   String
+  titleEn       String?
+  descriptionEn String?
 }
 
 model Product {

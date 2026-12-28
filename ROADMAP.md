@@ -16,7 +16,7 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 | 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 | 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 
-**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). Updates 16–20 are candidate in this branch, 21 remains partial pending native screen-reader verification, and 22–100 are planned.
+**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; 22–27 are candidate in this branch and 28–100 are planned.
 
 ## Discovery and accessible interaction
 
@@ -26,21 +26,21 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 13. Add localized detail metadata and document language/direction; retain original-source fallback. — **merged** #23.
 14. Add localized not-found pages with a useful path back to the catalog. — **merged** #23.
 15. Provide a URL-safe share/copy-link action with a non-JavaScript fallback. — **merged** #23.
-16. Add resource detail breadcrumbs with RTL/LTR layout and semantic navigation. — candidate in this branch.
-17. Check 320px and 400% zoom layouts and fix any verified overflow. — candidate in this branch.
-18. Add reduced-motion-safe styling and verify the accessibility preference is honored. — candidate in this branch.
-19. Add an accessibility audit script with an actionable report for key routes. — candidate in this branch.
-20. Run automated browser checks for keyboard navigation, focus visibility and form labels. — candidate in this branch.
+16. Add resource detail breadcrumbs with RTL/LTR layout and semantic navigation. — **merged** #24.
+17. Check 320px and 400% zoom layouts and fix any verified overflow. — **merged** #24.
+18. Add reduced-motion-safe styling and verify the accessibility preference is honored. — **merged** #24.
+19. Add an accessibility audit script with an actionable report for key routes. — **merged** #24.
+20. Run automated browser checks for keyboard navigation, focus visibility and form labels. — **merged** #24.
 21. Verify screen-reader reading order manually in both locales; document known limits. — **Partial:** Chromium accessibility-tree order is tested and printed for manual review; native assistive-technology speech test remains open.
-22. Add localized document titles and descriptions for all public routes.
-23. Add explicit static and localized favicon assets appropriate to the starter.
-24. Add a sitemap of public paths excluding admin and noncanonical filtered URLs.
-25. Add robots rules excluding administration without implying they are authorization.
+22. Add localized document titles and descriptions for all public routes. — candidate in this branch.
+23. Add explicit static and localized favicon assets appropriate to the starter. — candidate in this branch.
+24. Add a sitemap of public paths excluding admin and noncanonical filtered URLs. — candidate in this branch.
+25. Add robots rules excluding administration without implying they are authorization. — candidate in this branch.
 
 ## Content and administration
 
-26. Add English translation fields via a safe optional migration and validate bilingual source editing.
-27. Preserve existing original Arabic records during migration; prove fixture upgrade.
+26. Add English translation fields via a safe optional migration and validate bilingual source editing. — candidate in this branch.
+27. Preserve existing original Arabic records during migration; prove fixture upgrade. — candidate in this branch.
 28. Provide locale-aware public content selection that does not overwrite missing translations.
 29. Add explicit "translation missing" information to the admin resource list.
 30. Add admin resource search with bounded input and stable results.

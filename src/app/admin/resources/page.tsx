@@ -29,7 +29,14 @@ const errors = {
   confirm: 'فعّل مربع تأكيد الحذف قبل الإرسال.',
   unavailable: 'الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.',
 } as const;
-type Resource = { id: string; slug: string; title: string; description: string };
+type Resource = {
+  id: string;
+  slug: string;
+  title: string;
+  description: string;
+  titleEn: string | null;
+  descriptionEn: string | null;
+};
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
 function ResourceForm({ resource }: { resource?: Resource }) {
@@ -77,6 +84,35 @@ function ResourceForm({ resource }: { resource?: Resource }) {
             defaultValue={resource?.description}
           />
         </div>
+        <div className={styles.field + ' ' + styles.fullField}>
+          <label htmlFor={'title-en-' + key}>العنوان بالإنجليزية (اختياري)</label>
+          <input
+            id={'title-en-' + key}
+            name="titleEn"
+            dir="auto"
+            lang="en"
+            maxLength={RESOURCE_TITLE_MAX}
+            defaultValue={resource?.titleEn ?? ''}
+            aria-describedby={'translation-hint-' + key}
+          />
+          <small id={'translation-hint-' + key}>
+            أدخل الحقلين بالإنجليزية معًا، أو اتركهما فارغين للاحتفاظ بالعرض العربي الأصلي. لا توجد
+            ترجمة تلقائية.
+          </small>
+        </div>
+        <div className={styles.field + ' ' + styles.fullField}>
+          <label htmlFor={'description-en-' + key}>الوصف بالإنجليزية (اختياري)</label>
+          <textarea
+            id={'description-en-' + key}
+            name="descriptionEn"
+            dir="auto"
+            lang="en"
+            maxLength={RESOURCE_DESCRIPTION_MAX}
+            rows={3}
+            defaultValue={resource?.descriptionEn ?? ''}
+            aria-describedby={'translation-hint-' + key}
+          />
+        </div>
       </div>
       <button className={styles.primaryButton} type="submit">
         {resource ? 'حفظ التعديلات' : 'إضافة المورد'}
@@ -112,7 +148,14 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
       orderBy: [{ title: 'asc' }, { id: 'asc' }],
       skip: (currentPage - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
-      select: { id: true, slug: true, title: true, description: true },
+      select: {
+        id: true,
+        slug: true,
+        title: true,
+        description: true,
+        titleEn: true,
+        descriptionEn: true,
+      },
     });
   } catch {
     unavailable = true;
@@ -129,7 +172,8 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
           <p className={styles.eyebrow}>لوحة الإدارة</p>
           <h1>إدارة الموارد</h1>
           <p className={styles.subtitle}>
-            هذه النصوص عامة، وتظهر في واجهتي العربية والإنجليزية وفي واجهة API. لا تضف بيانات خاصة.
+            هذه النصوص عامة؛ العربية تظهر في واجهة API، والترجمة الاختيارية في الواجهة الإنجليزية.
+            لا تضف بيانات خاصة.
           </p>
         </div>
         <nav className={styles.navigation} aria-label="تنقّل لوحة الإدارة">
