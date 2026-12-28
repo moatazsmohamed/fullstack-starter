@@ -117,3 +117,51 @@ export function localizeResource(resource: ResourceSummary, locale: Locale): Loc
 export function formatResourceCount(count: number, locale: Locale): string {
   return new Intl.NumberFormat(localeInfo[locale].intl).format(count);
 }
+
+/** Match English sample copy only if the persisted original still matches the sample. */
+export function matchingTranslatedSources(query: string, locale: Locale): ResourceSummary[] {
+  if (!query || locale !== 'en') return [];
+  const needle = query.toLocaleLowerCase('en');
+  return Object.entries(examples)
+    .filter(([, item]) =>
+      [item.english.title, item.english.description].some((text) =>
+        text.toLocaleLowerCase('en').includes(needle),
+      ),
+    )
+    .map(([slug, item]) => ({ slug, ...item.source }));
+}
+
+export const discoveryCopy = {
+  ar: {
+    label: 'ابحث في الموارد',
+    placeholder: 'عنوان، وصف، أو معرّف',
+    hint: 'ابحث في النص الأصلي أو معرّف المورد.',
+    submit: 'بحث',
+    clear: 'مسح البحث',
+    matched: 'نتائج البحث',
+    total: 'إجمالي الموارد',
+    noMatches: 'لا توجد موارد مطابقة. جرّب كلمات أخرى أو امسح البحث.',
+    previous: 'السابق',
+    next: 'التالي',
+    pagination: 'صفحات الموارد',
+    page: 'صفحة',
+    of: 'من',
+    narrow: 'تم تحديد الصفحات المتاحة. ضيّق البحث للوصول إلى نتائج أخرى.',
+  },
+  en: {
+    label: 'Search resources',
+    placeholder: 'Title, description, or slug',
+    hint: 'Search original text, slugs, and English sample translations.',
+    submit: 'Search',
+    clear: 'Clear search',
+    matched: 'Matching resources',
+    total: 'Total resources',
+    noMatches: 'No matching resources. Try a different phrase or clear the search.',
+    previous: 'Previous',
+    next: 'Next',
+    pagination: 'Resource pages',
+    page: 'Page',
+    of: 'of',
+    narrow: 'Pages are bounded. Narrow your search to find more results.',
+  },
+} as const;

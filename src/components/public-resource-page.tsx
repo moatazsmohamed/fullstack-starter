@@ -1,27 +1,42 @@
 import Link from 'next/link';
 import {
-  listResources,
+  discoverResources,
   ResourceStoreUnavailableError,
-  type ResourceSummary,
+  type DiscoveryResult,
 } from '@/lib/resources';
 import {
   copy,
+  discoveryCopy,
   formatResourceCount,
   localizeResource,
   localeInfo,
   type Locale,
 } from '@/lib/localization';
+import {
+  DISCOVERY_QUERY_MAX,
+  discoveryHref,
+  parseDiscoveryParams,
+  type SearchParams,
+} from '@/lib/discovery';
 import styles from './public-resource-page.module.css';
 
 const stack = ['Next.js', 'TypeScript', 'PostgreSQL', 'MIT'];
 
-export async function PublicResourcePage({ locale }: { locale: Locale }) {
+export async function PublicResourcePage({
+  locale,
+  searchParams,
+}: {
+  locale: Locale;
+  searchParams: Promise<SearchParams>;
+}) {
   const labels = copy[locale];
-  let resources: ResourceSummary[] = [];
+  const searchLabels = discoveryCopy[locale];
+  const params = parseDiscoveryParams(await searchParams);
+  let result: DiscoveryResult = { resources: [], total: 0, page: 1, pageCount: 1, capped: false };
   let unavailable = false;
 
   try {
-    resources = await listResources();
+    result = await discoverResources(params, locale);
   } catch (error) {
     if (error instanceof ResourceStoreUnavailableError) {
       unavailable = true;
@@ -29,6 +44,10 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
       throw error;
     }
   }
+
+  const { resources, total, page, pageCount, capped } = result;
+  const localeParams = { q: params.q, page };
+  const formatCount = (n: number) => formatResourceCount(n, locale);
 
   return (
     <main className={styles.page}>
@@ -44,7 +63,7 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
         </div>
         <nav className={styles.languages} aria-label={labels.languageLabel}>
           <Link
-            href="/"
+            href={discoveryHref('ar', localeParams)}
             lang="ar"
             hrefLang="ar"
             aria-current={locale === 'ar' ? 'page' : undefined}
@@ -52,7 +71,7 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
             العربية
           </Link>
           <Link
-            href="/en"
+            href={discoveryHref('en', localeParams)}
             lang="en"
             hrefLang="en"
             aria-current={locale === 'en' ? 'page' : undefined}
@@ -78,12 +97,8 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
         </ul>
         <div className={styles.metrics}>
           <div className={styles.metric}>
-            <span>{labels.countLabel}</span>
-            <strong>
-              {unavailable
-                ? labels.unavailableCount
-                : formatResourceCount(resources.length, locale)}
-            </strong>
+            <span>{params.q ? searchLabels.matched : searchLabels.total}</span>
+            <strong>{unavailable ? labels.unavailableCount : formatCount(total)}</strong>
           </div>
           <div className={styles.metric}>
             <span>{labels.directionLabel}</span>
@@ -99,9 +114,37 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
           <h2 id="resource-title">{labels.listHeading}</h2>
           <p>{labels.listIntro}</p>
         </div>
+        <form
+          className={styles.searchForm}
+          action={localeInfo[locale].home}
+          method="get"
+          role="search"
+        >
+          <label htmlFor="resource-query">{searchLabels.label}</label>
+          <p id="search-hint">{searchLabels.hint}</p>
+          <div className={styles.searchControls}>
+            <input
+              id="resource-query"
+              type="search"
+              name="q"
+              defaultValue={params.q}
+              maxLength={DISCOVERY_QUERY_MAX}
+              placeholder={searchLabels.placeholder}
+              aria-describedby="search-hint"
+              dir="auto"
+            />
+            <button type="submit">{searchLabels.submit}</button>
+            {params.q && <Link href={localeInfo[locale].home}>{searchLabels.clear}</Link>}
+          </div>
+        </form>
+        {!unavailable && (
+          <p className={styles.resultsLabel} role="status">
+            {params.q ? searchLabels.matched : searchLabels.total}: {formatCount(total)}
+          </p>
+        )}
         {unavailable || resources.length === 0 ? (
           <p className={styles.empty} role="status">
-            {unavailable ? labels.unavailable : labels.empty}
+            {unavailable ? labels.unavailable : params.q ? searchLabels.noMatches : labels.empty}
           </p>
         ) : (
           <div className={styles.grid}>
@@ -133,6 +176,24 @@ export async function PublicResourcePage({ locale }: { locale: Locale }) {
             })}
           </div>
         )}
+        {!unavailable && pageCount > 1 && (
+          <nav className={styles.pagination} aria-label={searchLabels.pagination}>
+            {page > 1 && (
+              <Link rel="prev" href={discoveryHref(locale, { q: params.q, page: page - 1 })}>
+                {searchLabels.previous}
+              </Link>
+            )}
+            <span aria-current="page">
+              {searchLabels.page} {formatCount(page)} {searchLabels.of} {formatCount(pageCount)}
+            </span>
+            {page < pageCount && (
+              <Link rel="next" href={discoveryHref(locale, { q: params.q, page: page + 1 })}>
+                {searchLabels.next}
+              </Link>
+            )}
+          </nav>
+        )}
+        {!unavailable && capped && <p className={styles.resultsLabel}>{searchLabels.narrow}</p>}
       </section>
 
       <footer className={styles.footer}>

@@ -1,3 +1,11 @@
+import type { Prisma } from '../generated/prisma/client';
+import {
+  DISCOVERY_PAGE_SIZE,
+  discoveryPageCount,
+  escapeSearch,
+  type DiscoveryParams,
+} from './discovery';
+import { matchingTranslatedSources, type Locale } from './localization';
 import { getPrisma } from './db';
 import { parseResourceLimit } from './resource-query';
 
@@ -19,7 +27,7 @@ export async function listResources(limitValue?: string | null): Promise<Resourc
 
   try {
     const resources = await getPrisma().resource.findMany({
-      orderBy: { title: 'asc' },
+      orderBy: [{ title: 'asc' }, { slug: 'asc' }],
       take: limit,
       select: {
         slug: true,
@@ -34,6 +42,47 @@ export async function listResources(limitValue?: string | null): Promise<Resourc
       throw error;
     }
 
+    throw new ResourceStoreUnavailableError();
+  }
+}
+
+export type DiscoveryResult = {
+  resources: ResourceSummary[];
+  total: number;
+  page: number;
+  pageCount: number;
+  capped: boolean;
+};
+
+export async function discoverResources(
+  params: DiscoveryParams,
+  locale: Locale,
+): Promise<DiscoveryResult> {
+  const escaped = escapeSearch(params.q);
+  const where: Prisma.ResourceWhereInput = params.q
+    ? {
+        OR: [
+          { title: { contains: escaped, mode: 'insensitive' } },
+          { description: { contains: escaped, mode: 'insensitive' } },
+          { slug: { contains: escaped, mode: 'insensitive' } },
+          ...matchingTranslatedSources(params.q, locale),
+        ],
+      }
+    : {};
+  try {
+    const model = getPrisma().resource;
+    const total = await model.count({ where });
+    const pageCount = discoveryPageCount(total);
+    const page = Math.min(params.page, pageCount);
+    const resources = await model.findMany({
+      where,
+      orderBy: [{ title: 'asc' }, { slug: 'asc' }],
+      skip: (page - 1) * DISCOVERY_PAGE_SIZE,
+      take: DISCOVERY_PAGE_SIZE,
+      select: { slug: true, title: true, description: true },
+    });
+    return { resources, total, page, pageCount, capped: total > pageCount * DISCOVERY_PAGE_SIZE };
+  } catch {
     throw new ResourceStoreUnavailableError();
   }
 }

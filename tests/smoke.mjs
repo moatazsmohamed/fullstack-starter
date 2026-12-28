@@ -202,6 +202,21 @@ async function main() {
     assert.match(englishHtml, /RTL interface notes/);
     assert.match(englishHtml, /Safe API basics/);
     assert.deepEqual(await readJson(`${baseUrl}/api/resources`), apiPayload);
+    const searchedArabic = await (
+      await fetch(baseUrl + '/?q=' + encodeURIComponent('دليل البدء السريع'))
+    ).text();
+    assert.match(searchedArabic, /<h3[^>]*><bdi>دليل البدء السريع<\/bdi><\/h3>/);
+    assert.equal([...searchedArabic.matchAll(/<article(?:\s|>)/g)].length, 1);
+    const searchedEnglish = await (await fetch(baseUrl + '/en?q=Quick-start+guide')).text();
+    assert.match(searchedEnglish, /<h3[^>]*><bdi>Quick-start guide<\/bdi><\/h3>/);
+    assert.match(searchedEnglish, /href="\/\?q=Quick-start\+guide"/);
+    assert.equal([...searchedEnglish.matchAll(/<article(?:\s|>)/g)].length, 1);
+    const literalWildcard = await (await fetch(baseUrl + '/en?q=%25')).text();
+    assert.match(literalWildcard, /No matching resources/);
+    assert.equal([...literalWildcard.matchAll(/<article(?:\s|>)/g)].length, 0);
+    const noMatches = await (await fetch(baseUrl + '/en?q=unique-unmatched-smoke-term')).text();
+    assert.match(noMatches, /No matching resources/);
+
     const adminLoginResponse = await fetch(`${baseUrl}/admin/login`);
     assert.equal(adminLoginResponse.status, 200);
     assert.match(await adminLoginResponse.text(), /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
