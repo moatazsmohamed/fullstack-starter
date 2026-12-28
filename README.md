@@ -117,3 +117,9 @@ MIT. انظر ملف [LICENSE](LICENSE).
 ## Maintainer handoff
 
 Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
+
+## البحث وتصفح الموارد | Resource discovery
+
+الصفحتان `/` و`/en` تدعمان البحث عبر `?q=` والتنقل عبر `&page=2`. يستعلم البحث من PostgreSQL عن العنوان والوصف والمعرّف الأصلي، وتبحث الإنجليزية كذلك في ترجمة الأمثلة عندما يظل المصدر مطابقًا. تستخدم الواجهة معرّفات فريدة لكسر تعادل العناوين وصفحات من 6 عناصر؛ لا تغير واجهة JSON القديمة أو صلاحيات الإدارة.
+
+Search terms are literal (including SQL wildcard characters), limited to 80 characters and duplicate parameters ignored. Pagination is capped at 1,000 pages; narrow results if there are more. The selected query and page travel with the language switch. The existing `GET /api/resources?limit=` response stays unchanged. See [ROADMAP.md](ROADMAP.md) for numbered acceptance milestones.

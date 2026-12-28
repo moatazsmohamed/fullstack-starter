@@ -1,0 +1,122 @@
+# Fullstack Starter — 100 numbered acceptance milestones
+
+This is a development roadmap, not a release count or a claim that 100 changes have shipped. Each item must have a concrete artifact, a verification step, and an actual merge before marking it shipped. Consolidate related work into coherent PRs. Keep the package a small, reusable Next.js/PostgreSQL starter; optional integrations belong in documented adapters or examples, not default production credentials. Revisit items that would add disproportionate complexity.
+
+## Foundation
+
+| Update | Acceptance milestone                                                                                                                        | State                                                                                                                                                                                          |
+| ------ | ------------------------------------------------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 1      | Arabic RTL and English LTR public routes with language and direction metadata, seed translations, fallback, unit tests and production smoke | **Merged** [#20](https://github.com/moatazsmohamed/fullstack-starter/pull/20), main `66f65059`                                                                                                 |
+| 2      | Authenticated Arabic resource editor with validated create/update/delete, duplicate protection, public visibility and existing product flow | **Merged** [#21](https://github.com/moatazsmohamed/fullstack-starter/pull/21), main `02745dc1`, CI [52296212652](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52296212652) |
+| 3      | Bounded, unambiguous URL query parsing with boundary unit tests                                                                             | Candidate in this branch                                                                                                                                                                       |
+| 4      | Parameterized literal search over persisted title, description and slug, including wildcard escape smoke                                    | Candidate in this branch                                                                                                                                                                       |
+| 5      | English sample translation search only when the original Arabic record still matches                                                        | Candidate in this branch                                                                                                                                                                       |
+| 6      | Six-record paginated discovery, deterministic slug tie-breaking and safe page caps; multi-page fixture smoke                                | Candidate in this branch                                                                                                                                                                       |
+| 7      | Localized accessible native search form, result counts and distinct empty/error states                                                      | Candidate in this branch                                                                                                                                                                       |
+| 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | Candidate in this branch                                                                                                                                                                       |
+| 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | Candidate in this branch                                                                                                                                                                       |
+
+**All remaining updates are planned, not implemented.**
+
+## Discovery and accessible interaction
+
+10. Add keyboard skip navigation to the public catalog; verify focus reaches the search results.
+11. Add a public resource detail route resolving slug and returning a proper 404 for missing records.
+12. Link resource cards to detail routes with visible keyboard focus and descriptive accessible names.
+13. Add localized detail metadata and document language/direction; retain original-source fallback.
+14. Add localized not-found pages with a useful path back to the catalog.
+15. Provide a URL-safe share/copy-link action with a non-JavaScript fallback.
+16. Add resource detail breadcrumbs with RTL/LTR layout and semantic navigation.
+17. Check 320px and 400% zoom layouts and fix any verified overflow.
+18. Add reduced-motion-safe styling and verify the accessibility preference is honored.
+19. Add an accessibility audit script with an actionable report for key routes.
+20. Run automated browser checks for keyboard navigation, focus visibility and form labels.
+21. Verify screen-reader reading order manually in both locales; document known limits.
+22. Add localized document titles and descriptions for all public routes.
+23. Add explicit static and localized favicon assets appropriate to the starter.
+24. Add a sitemap of public paths excluding admin and noncanonical filtered URLs.
+25. Add robots rules excluding administration without implying they are authorization.
+
+## Content and administration
+
+26. Add English translation fields via a safe optional migration and validate bilingual source editing.
+27. Preserve existing original Arabic records during migration; prove fixture upgrade.
+28. Provide locale-aware public content selection that does not overwrite missing translations.
+29. Add explicit "translation missing" information to the admin resource list.
+30. Add admin resource search with bounded input and stable results.
+31. Add admin validation error descriptions associated with individual fields.
+32. Preserve safe drafts when validation fails without logging submitted content.
+33. Add resource edit conflict detection with a test of concurrent submissions.
+34. Add optional resource publication state using migration and explicit publish action.
+35. Prove unpublished resources never appear on public list, detail, or API.
+36. Add reversible resource archive and restore behavior rather than immediate permanent removal.
+37. Document archive versus permanent deletion and test each action.
+38. Add category labels with predictable query behavior and a safe default.
+39. Add keyboard-accessible category filters on the public catalog.
+40. Add admin category edit validation and duplicate handling.
+41. Add product admin field-specific errors while preserving cents precision.
+42. Add product admin search and stable paginated sort.
+43. Add stale-session handling on admin form submission without losing trust boundaries.
+44. Add a minimal destructive-action audit log excluding secrets and raw request bodies.
+45. Add audit log retention policy, local prune command and tests with synthetic records.
+
+## API, security and data integrity
+
+46. Define a typed resource response contract and add contract tests for old clients.
+47. Document examples of errors and status codes; align integration assertions.
+48. Provide public resource detail API with bounded lookup and explicit 404.
+49. Add documented optional API discovery parameters without changing legacy defaults.
+50. Add a compatibility regression test with an old API consumer fixture.
+51. Add explicit no-store policies on authenticated pages and form responses; verify headers.
+52. Add sensitive-page referrer policy and confirm it via real response checks.
+53. Review a minimal CSP against both rendered applications; add a report-only example first.
+54. Verify supported security headers and actual Next.js compatibility before enforcement.
+55. Add a non-invasive startup environment validator with actionable errors and no secret output.
+56. Test missing database configuration and safe app failure messaging.
+57. Test invalid admin origin, absent password, malformed cookie and expired session behavior.
+58. Test login rate limiting with deterministic time fixtures, never live users.
+59. Test concurrent login attempts against the isolated database.
+60. Add form content-type, malformed encoding and oversized-body integration regression tests.
+61. Expand input tests for mixed-script Unicode, control characters, slug length and case.
+62. Test escaped database query wildcard behavior and untrusted HTML output.
+63. Add dependency audit reporting to CI; do not silence findings with blanket overrides.
+64. Add a repeatable secret-scanning check with a safe fixture.
+65. Review database indexes using synthetic query plans and add only demonstrably helpful indexes.
+66. Add fixture-based data backup/export of public content with a documented schema.
+67. Add validated local-only import dry-run; report proposed inserts/updates without executing.
+68. Add transactional import of validated fixture and rollback on error.
+69. Verify migration and rollback guidance with a disposable database, preserving old records.
+70. Document recovery from a failed migration without deleting production data.
+
+## Developer experience and release readiness
+
+71. Publish a newcomer quickstart that starts a disposable database and proves the running app.
+72. Add an optional development reset script restricted to explicit disposable loopback DB targets.
+73. Add environment variable reference with examples using placeholders only.
+74. Add a supported-toolchain diagnostics command for Node/npm/PostgreSQL.
+75. Run a clean checkout test on the documented supported Node 22 line.
+76. Validate deterministic seed reruns without clobbering custom user records.
+77. Add synthetic test fixtures for empty, small, and multipage catalogs.
+78. Add a local browser smoke command documenting its browser installation requirements.
+79. Make browser smoke independent of network services other than local app/database.
+80. Add CI test outcome summaries with failed step details and no sensitive logs.
+81. Add CI artifact capture of safe failure screenshots from synthetic fixture data.
+82. Add an explicit dependency update workflow that proposes reviewable changes.
+83. Add lint checks for new public inline RTL/LTR anti-patterns or documented exceptions.
+84. Add checks for missing locale keys across the public translation dictionaries.
+85. Document extending registration-free admin safely versus needing full multi-user auth.
+86. Provide a tested example of an additional read-only entity as a separate optional guide.
+87. Provide a tested example of validation and protected entity editing as an optional guide.
+88. Document creating a new project from the template and removing example content.
+89. Provide starter design token documentation mapping colors to accessible semantic use.
+90. Add CI coverage report for meaningful unit tests and track regressions without gaming counts.
+91. Measure baseline initial route bundle and document reproducible local performance steps.
+92. Profile synthetic large catalog list and report actionable bottlenecks.
+93. Fix an evidenced performance bottleneck and demonstrate before/after measurements.
+94. Document hosting configuration and deploy commands with a test environment only.
+95. Add preview/staging smoke workflow with disposable database and explicit opt-in.
+96. Audit all public claims, screenshots and links against the built project.
+97. Add troubleshooting guide covering common DB, port, migration and language setup issues.
+98. Add contribution guide including test commands, supported browsers and PR acceptance checklist.
+99. Run a clean independent reproducibility check and record exact release candidate limitations.
+100.  Prepare release notes and final verified acceptance matrix; only publish/merge after maintainer approval.

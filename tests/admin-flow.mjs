@@ -118,6 +118,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const description = 'Created by the local admin integration flow.';
   const updatedDescription = 'Updated by the local admin integration flow.';
   let cookie;
+  const discoverySlugs = [];
   const resourceSlug = 'smoke-' + randomBytes(12).toString('hex');
   const resourceTitle = 'AAA ' + resourceSlug + ' مورد تجريبي';
   const resourceFields = {
@@ -374,6 +375,36 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const deletedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
     assert.ok(!deletedPublic.resources.some((item) => item.slug === resourceSlug));
 
+    // Eight matching resources with tied source titles prove deterministic pagination.
+    const prefix = 'discovery-' + randomBytes(8).toString('hex');
+    for (let index = 0; index < 8; index++) {
+      const slug = prefix + '-' + index;
+      discoverySlugs.push(slug);
+      const response = await postForm(
+        baseUrl,
+        resourceRoute,
+        { ...resourceFields, slug, title: prefix, description: 'Pagination fixture' },
+        cookie,
+      );
+      assert.equal(result(response, 'status'), 'created');
+    }
+    const discoveryPage1 = await (await get(baseUrl, '/en?q=' + prefix)).text();
+    const discoveryPage2 = await (await get(baseUrl, '/en?q=' + prefix + '&page=2')).text();
+    assert.equal([...discoveryPage1.matchAll(/<article(?:\s|>)/g)].length, 6);
+    assert.equal([...discoveryPage2.matchAll(/<article(?:\s|>)/g)].length, 2);
+    assert.match(discoveryPage1, /rel="next"/);
+    assert.match(discoveryPage2, /rel="prev"/);
+    assert.match(discoveryPage2.replace(/<!--.*?-->/g, ''), /aria-current="page">Page 2 of 2/);
+    for (let index = 0; index < 8; index++) {
+      const slug = discoverySlugs[index];
+      const item = new RegExp('<code[^>]*>' + slug + '</code>');
+      assert.equal(item.test(discoveryPage1), index < 6);
+      assert.equal(item.test(discoveryPage2), index >= 6);
+    }
+    const clamped = await (await get(baseUrl, '/en?q=' + prefix + '&page=999')).text();
+    assert.match(clamped.replace(/<!--.*?-->/g, ''), /aria-current="page">Page 2 of 2/);
+    await pool.query('DELETE FROM "Resource" WHERE "slug" = ANY($1::text[])', [discoverySlugs]);
+
     const logout = await postForm(baseUrl, '/admin/logout', {}, cookie);
     assert.equal(logout.status, 303, 'logout should redirect with 303');
     assert.equal(redirectPath(logout, baseUrl), '/admin/login');
@@ -387,6 +418,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     try {
       await deleteTestProducts(pool, [productName, updatedProductName, unauthenticatedName]);
       await pool.query('DELETE FROM "Resource" WHERE "slug" = $1', [resourceSlug]);
+      await pool.query('DELETE FROM "Resource" WHERE "slug" = ANY($1::text[])', [discoverySlugs]);
     } finally {
       await pool.end();
     }
