@@ -73,9 +73,21 @@ export async function ResourceDetailPage({ locale, slug }: { locale: Locale; slu
   return (
     <main className={styles.shell}>
       <header className={styles.header}>
-        <Link className={styles.back} href={localeInfo[locale].home}>
-          {labels.back}
-        </Link>
+        <nav className={styles.breadcrumb} aria-label={labels.breadcrumb}>
+          <ol role="list">
+            <li>
+              <Link href={localeInfo[locale].home}>{labels.back}</Link>
+            </li>
+            <li
+              aria-current="page"
+              lang={localeInfo[resource.language].lang}
+              dir={localeInfo[resource.language].dir}
+            >
+              <span aria-hidden="true">/ </span>
+              <bdi>{resource.title}</bdi>
+            </li>
+          </ol>
+        </nav>
         <nav className={styles.languages} aria-label={copy[locale].languageLabel}>
           <Link
             href={resourceDetailHref('ar', resource.slug)}

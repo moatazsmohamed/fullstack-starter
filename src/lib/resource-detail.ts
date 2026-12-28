@@ -14,6 +14,7 @@ export function resourceDetailHref(locale: Locale, slug: string): string {
 export const detailCopy = {
   ar: {
     skip: 'انتقل إلى البحث في الموارد',
+    breadcrumb: 'مسار التنقّل',
     back: 'العودة إلى مكتبة الموارد',
     heading: 'تفاصيل المورد',
     share: 'مشاركة المورد',
@@ -29,6 +30,7 @@ export const detailCopy = {
   },
   en: {
     skip: 'Skip to resource search',
+    breadcrumb: 'Breadcrumb',
     back: 'Back to resource library',
     heading: 'Resource details',
     share: 'Share this resource',

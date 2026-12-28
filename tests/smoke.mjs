@@ -136,7 +136,8 @@ async function stopProcess(child) {
 async function main() {
   assertLoopbackSmokeHost();
   const runAdminSmoke = process.env.RUN_ADMIN_SMOKE === '1';
-  if (runAdminSmoke) assertLoopbackDatabase();
+  const runA11y = process.argv.includes('--a11y');
+  if (runAdminSmoke || runA11y) assertLoopbackDatabase();
 
   const port = await findAvailablePort();
   const baseUrl = serviceBaseUrl(port);
@@ -235,6 +236,9 @@ async function main() {
     assert.match(detailEnglish, /href="\/resources\/quick-start-guide"/);
     assert.match(detailEnglish, /Copy link/);
     assert.match(detailEnglish, /Direct link/);
+    assert.match(detailEnglish, /aria-label="Breadcrumb"/);
+    assert.match(detailArabic, /aria-label="مسار التنقّل"/);
+    assert.match(detailEnglish, /<li aria-current="page"/);
     for (const [path, message] of [
       ['/resources/fixture-not-found', 'المورد غير موجود'],
       ['/en/resources/fixture-not-found', 'Resource not found'],
@@ -251,6 +255,11 @@ async function main() {
 
     if (runAdminSmoke) {
       await runAdminFlow({ baseUrl, adminPassword });
+    }
+
+    if (runA11y) {
+      const { runAccessibilityFlow } = await import('./accessibility-flow.mjs');
+      await runAccessibilityFlow(baseUrl);
     }
 
     console.log(`Smoke test passed: ${baseUrl}/ rendered ${title}`);
