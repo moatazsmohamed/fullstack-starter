@@ -9,6 +9,7 @@ import {
 import { matchingTranslatedSources, type Locale } from './localization';
 import { getPrisma } from './db';
 import { parseResourceLimit } from './resource-query';
+import { publicResourceWhere } from './resource-status';
 
 export type ResourceSummary = {
   slug: string;
@@ -33,6 +34,7 @@ export async function listResources(limitValue?: string | null): Promise<Resourc
 
   try {
     const resources = await getPrisma().resource.findMany({
+      where: publicResourceWhere,
       orderBy: [{ title: 'asc' }, { slug: 'asc' }],
       take: limit,
       select: {
@@ -67,6 +69,7 @@ export async function discoverResources(
   const escaped = escapeSearch(params.q);
   const where: Prisma.ResourceWhereInput = params.q
     ? {
+        ...publicResourceWhere,
         OR: [
           { title: { contains: escaped, mode: 'insensitive' } },
           { description: { contains: escaped, mode: 'insensitive' } },
@@ -84,7 +87,7 @@ export async function discoverResources(
           })),
         ],
       }
-    : {};
+    : publicResourceWhere;
   try {
     const model = getPrisma().resource;
     const total = await model.count({ where });
@@ -107,7 +110,7 @@ export async function getResourceBySlug(slug: string): Promise<ResourceWithTrans
   if (!isResourceSlug(slug)) return null;
   try {
     return await getPrisma().resource.findUnique({
-      where: { slug },
+      where: { slug, ...publicResourceWhere },
       select: { slug: true, title: true, description: true, titleEn: true, descriptionEn: true },
     });
   } catch {

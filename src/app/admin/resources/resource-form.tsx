@@ -9,12 +9,14 @@ import {
   type ResourceFieldIssues,
 } from '@/lib/resource-input';
 import styles from '../admin.module.css';
+import type { ResourceStatus } from '@/lib/resource-status';
 export type Resource = {
   id: string;
   slug: string;
   title: string;
   description: string;
   revision: number;
+  status: ResourceStatus;
   titleEn: string | null;
   descriptionEn: string | null;
 };
@@ -102,6 +104,7 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
   return (
     <form action="/admin/resources/submit" method="post" className={styles.form} onSubmit={submit}>
       <input type="hidden" name="intent" value={resource ? 'update' : 'create'} />
+      {!resource && <input type="hidden" name="initialStatus" value="draft" />}
       {resource && (
         <>
           <input type="hidden" name="id" value={resource.id} />
@@ -195,7 +198,7 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
         </p>
       )}
       <button className={styles.primaryButton} type="submit" disabled={pending}>
-        {pending ? 'جاري الحفظ…' : resource ? 'حفظ التعديلات' : 'إضافة المورد'}
+        {pending ? 'جاري الحفظ…' : resource ? 'حفظ التعديلات' : 'حفظ مسودة'}
       </button>
     </form>
   );

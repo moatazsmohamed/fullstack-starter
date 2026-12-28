@@ -7,6 +7,12 @@ datasource db {
   provider = "postgresql"
 }
 
+enum ResourceStatus {
+  published
+  draft
+  archived
+}
+
 model Resource {
   id            String  @id @default(cuid())
   slug          String  @unique
@@ -15,6 +21,7 @@ model Resource {
   titleEn       String?
   descriptionEn String?
   revision      Int     @default(0)
+  status        ResourceStatus @default(published)
 }
 
 model Product {

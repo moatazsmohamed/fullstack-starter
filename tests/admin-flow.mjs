@@ -131,7 +131,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const lookupResource = async () =>
     (
       await pool.query(
-        'SELECT "id", "title", "description", "revision" FROM "Resource" WHERE "slug" = $1',
+        'SELECT "id", "title", "description", "revision", "status" FROM "Resource" WHERE "slug" = $1',
         [resourceSlug],
       )
     ).rows[0] ?? null;
@@ -324,7 +324,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       cookie,
     );
     assert.equal(result(invalidResource, 'error'), 'invalid');
-    const createdResource = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
+    const createdResource = await postForm(
+      baseUrl,
+      resourceRoute,
+      { ...resourceFields, initialStatus: 'draft' },
+      cookie,
+    );
     assert.equal(createdResource.status, 303);
     assert.equal(result(createdResource, 'status'), 'created');
     const resource = await lookupResource();
@@ -339,6 +344,46 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.match(unmatchedAdmin, /لا توجد موارد مطابقة/);
 
     assert.ok(resource);
+    assert.equal(resource.status, 'draft');
+    const assertPrivate = async () => {
+      for (const path of ['/?q=', '/en?q=']) {
+        const html = await (await get(baseUrl, path + encodeURIComponent(resourceSlug))).text();
+        assert.ok(!html.includes('<code') || !html.includes('>' + resourceSlug + '</code>'));
+        assert.ok(!html.includes(resourceTitle));
+      }
+      for (const path of ['/resources/', '/en/resources/']) {
+        const detail = await get(baseUrl, path + resourceSlug);
+        assert.equal(detail.status, 404);
+        assert.ok(!(await detail.text()).includes(resourceTitle));
+      }
+      assert.ok(
+        !(await (await get(baseUrl, '/api/resources?limit=12')).json()).resources.some(
+          (item) => item.slug === resourceSlug,
+        ),
+      );
+      assert.ok(
+        !(await (await get(baseUrl, '/sitemap.xml')).text()).includes('/resources/' + resourceSlug),
+      );
+    };
+    const lifecycle = async (intent, revision, extra = {}) =>
+      postForm(
+        baseUrl,
+        resourceRoute,
+        {
+          intent,
+          id: resource.id,
+          revision: revision ?? String((await lookupResource()).revision),
+          ...extra,
+        },
+        cookie,
+      );
+    await assertPrivate();
+    assert.match(adminSearch, /data-resource-status="draft"/);
+    assert.equal(result(await lifecycle('restore'), 'error'), 'conflict');
+    assert.equal(result(await lifecycle('delete', '0', { confirm: 'yes' }), 'error'), 'conflict');
+    assert.equal(result(await lifecycle('publish'), 'status'), 'published');
+    assert.equal((await lookupResource()).status, 'published');
+    assert.equal(result(await lifecycle('archive', '0'), 'error'), 'conflict');
     const publicArabic = await (await get(baseUrl, '/')).text();
     assert.ok(publicArabic.includes(resourceTitle));
     const publicEnglish = await (await get(baseUrl, '/en')).text();
@@ -520,6 +565,29 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         (item) => item.slug === resourceSlug && item.title === winner.title,
       ),
     );
+    assert.equal(
+      result(
+        await lifecycle('delete', String((await lookupResource()).revision), { confirm: 'yes' }),
+        'error',
+      ),
+      'conflict',
+    );
+    const beforeArchive = await lookupResource();
+    assert.equal(result(await lifecycle('archive'), 'status'), 'archived');
+    assert.equal((await lookupResource()).status, 'archived');
+    assert.equal((await lookupResource()).title, beforeArchive.title);
+    assert.match(
+      await (await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)).text(),
+      /data-resource-status="archived"/,
+    );
+    await assertPrivate();
+    assert.equal(result(await lifecycle('publish'), 'error'), 'conflict');
+    assert.equal(result(await lifecycle('restore'), 'status'), 'restored');
+    assert.equal((await lookupResource()).status, 'draft');
+    await assertPrivate();
+    assert.equal(result(await lifecycle('publish'), 'status'), 'published');
+    assert.equal((await get(baseUrl, '/en/resources/' + resourceSlug)).status, 200);
+    assert.equal(result(await lifecycle('archive'), 'status'), 'archived');
     const missingConfirm = await postForm(
       baseUrl,
       resourceRoute,

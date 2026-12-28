@@ -504,3 +504,15 @@
   background: #fff1dd;
   color: #78561f;
 }
+
+.lifecycleActions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-block-start: 16px;
+}
+.translationBadge[data-resource-status='draft'],
+.translationBadge[data-resource-status='archived'] {
+  background: #fff1dd;
+  color: #78561f;
+}

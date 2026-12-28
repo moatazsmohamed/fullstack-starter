@@ -11,6 +11,11 @@ import {
   DISCOVERY_QUERY_MAX,
 } from '@/lib/discovery';
 import { translationState } from '@/lib/localization';
+import {
+  resourceStatusLabels,
+  canTransition,
+  type ResourceStatusAction,
+} from '@/lib/resource-status';
 import { ResourceForm, type Resource } from './resource-form';
 import styles from '../admin.module.css';
 
@@ -22,9 +27,12 @@ export const dynamic = 'force-dynamic';
 
 const PAGE_SIZE = 8;
 const statusMessages = {
-  created: 'تمت إضافة المورد.',
+  created: 'تمت إضافة المورد. المسودات لا تظهر للجمهور.',
   updated: 'تم حفظ المورد.',
-  deleted: 'تم حذف المورد.',
+  deleted: 'تم حذف المورد نهائيًا.',
+  published: 'تم نشر المورد.',
+  archived: 'تم أرشفة المورد وإخفاؤه من المكتبة العامة.',
+  restored: 'تمت استعادة المورد كمسودة. اختر نشر المورد لإظهاره مجددًا.',
 } as const;
 const errors = {
   invalid: 'راجع الحقول المطلوبة وصيغة المعرّف وحدود النص.',
@@ -32,7 +40,7 @@ const errors = {
   missing: 'لم يتم العثور على المورد المطلوب.',
   confirm: 'فعّل مربع تأكيد الحذف قبل الإرسال.',
   unavailable: 'الخدمة غير متاحة مؤقتًا. حاول مرة أخرى.',
-  conflict: 'تغيّر المورد أو انتهت صلاحية نسخة النموذج. راجع أحدث البيانات ثم حاول مجددًا.',
+  conflict: 'تغيّر المورد أو لا تسمح حالته بالإجراء. راجع أحدث البيانات ثم حاول مجددًا.',
 } as const;
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -82,6 +90,7 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
       select: {
         id: true,
         revision: true,
+        status: true,
         slug: true,
         title: true,
         description: true,
@@ -104,8 +113,8 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
           <p className={styles.eyebrow}>لوحة الإدارة</p>
           <h1>إدارة الموارد</h1>
           <p className={styles.subtitle}>
-            هذه النصوص عامة؛ العربية تظهر في واجهة API، والترجمة الاختيارية في الواجهة الإنجليزية.
-            لا تضف بيانات خاصة.
+            تظهر الموارد المنشورة فقط في المكتبة وواجهة API. احفظ مسودة، ثم اختر نشر المورد عند
+            جاهزيته. لا تضف بيانات خاصة.
           </p>
         </div>
         <nav className={styles.navigation} aria-label="تنقّل لوحة الإدارة">
@@ -133,7 +142,9 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
       <section className={styles.createPanel} aria-labelledby="create-heading">
         <div className={styles.sectionHeading}>
           <h2 id="create-heading">إضافة مورد</h2>
-          <p>المحتوى العربي الأصلي يُعرض في الواجهة الإنجليزية إذا لم تتوفر ترجمة مطابقة.</p>
+          <p>
+            تبدأ الموارد الجديدة كمسودات. يُعرض النص العربي الأصلي بالإنجليزية إذا لم تتوفر ترجمة.
+          </p>
         </div>
         {!unavailable && <ResourceForm />}
       </section>
@@ -181,19 +192,44 @@ export default async function ResourcesAdmin({ searchParams }: { searchParams: S
                   }[translationState(resource)]
                 }
               </p>
+              <p className={styles.translationBadge} data-resource-status={resource.status}>
+                الحالة: {resourceStatusLabels[resource.status]}
+              </p>
               <ResourceForm key={resource.id + '-' + resource.revision} resource={resource} />
-              <form className={styles.deleteForm} action="/admin/resources/submit" method="post">
-                <input type="hidden" name="intent" value="delete" />
-                <input type="hidden" name="id" value={resource.id} />
-                <input type="hidden" name="revision" value={resource.revision} />
-                <label className={styles.confirmLabel}>
-                  <input type="checkbox" name="confirm" value="yes" required />
-                  <span>أؤكد حذف هذا المورد نهائيًا من الواجهة العامة</span>
-                </label>
-                <button className={styles.deleteButton} type="submit">
-                  حذف المورد
-                </button>
-              </form>
+              <div className={styles.lifecycleActions}>
+                {(['publish', 'archive', 'restore'] as ResourceStatusAction[])
+                  .filter((action) => canTransition(resource.status, action))
+                  .map((action) => (
+                    <form key={action} action="/admin/resources/submit" method="post">
+                      <input type="hidden" name="intent" value={action} />
+                      <input type="hidden" name="id" value={resource.id} />
+                      <input type="hidden" name="revision" value={resource.revision} />
+                      <button className={styles.primaryButton} type="submit">
+                        {
+                          {
+                            publish: 'نشر المورد',
+                            archive: 'أرشفة المورد',
+                            restore: 'استعادة كمسودة',
+                          }[action]
+                        }
+                      </button>
+                    </form>
+                  ))}
+              </div>
+              {resource.status === 'archived' && (
+                <form className={styles.deleteForm} action="/admin/resources/submit" method="post">
+                  <input type="hidden" name="intent" value="delete" />
+                  <input type="hidden" name="id" value={resource.id} />
+                  <input type="hidden" name="revision" value={resource.revision} />
+                  <label className={styles.confirmLabel}>
+                    <input type="checkbox" name="confirm" value="yes" required />
+                    <span>أؤكد حذف هذا المورد نهائيًا (لا يمكن استعادته)</span>
+                  </label>
+                  <button className={styles.deleteButton} type="submit">
+                    حذف المورد نهائيًا
+                  </button>
+                </form>
+              )}
             </article>
           ))}
         </div>

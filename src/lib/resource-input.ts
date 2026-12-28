@@ -1,3 +1,5 @@
+import type { ResourceStatusAction } from './resource-status';
+
 export const RESOURCE_SLUG_MAX = 80;
 export const RESOURCE_TITLE_MAX = 120;
 export const RESOURCE_DESCRIPTION_MAX = 1000;
@@ -7,6 +9,7 @@ type TranslationInput = { titleEn: string | null; descriptionEn: string | null }
 export type ResourceInput =
   | {
       intent: 'create';
+      initialStatus?: 'draft';
       slug: string;
       title: string;
       description: string;
@@ -21,7 +24,8 @@ export type ResourceInput =
       description: string;
       translation?: TranslationInput;
     }
-  | { intent: 'delete'; id: string; revision?: number };
+  | { intent: 'delete'; id: string; revision?: number }
+  | { intent: ResourceStatusAction; id: string; revision?: number };
 export type ResourceInputResult =
   { ok: true; value: ResourceInput } | { ok: false; error: 'invalid' | 'confirm' | 'missing' };
 
@@ -35,18 +39,20 @@ function hasControl(value: string, multiline = false) {
 export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   // Reject ambiguous or unexpected fields rather than selecting an arbitrary value.
   const intent = form.get('intent');
-  const permitted =
-    intent === 'delete'
+  const transition = intent === 'publish' || intent === 'archive' || intent === 'restore';
+  const permitted = transition
+    ? ['intent', 'id', 'revision']
+    : intent === 'delete'
       ? ['intent', 'id', 'confirm', 'revision']
       : intent === 'update'
         ? ['intent', 'id', 'slug', 'title', 'description', 'titleEn', 'descriptionEn', 'revision']
-        : ['intent', 'slug', 'title', 'description', 'titleEn', 'descriptionEn'];
+        : ['intent', 'slug', 'title', 'description', 'titleEn', 'descriptionEn', 'initialStatus'];
   for (const key of form.keys()) {
     if (!permitted.includes(key) || form.getAll(key).length !== 1) {
       return { ok: false, error: 'invalid' };
     }
   }
-  if (intent !== 'create' && intent !== 'update' && intent !== 'delete') {
+  if (intent !== 'create' && intent !== 'update' && intent !== 'delete' && !transition) {
     return { ok: false, error: 'invalid' };
   }
   const id = form.get('id') ?? '';
@@ -70,6 +76,9 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
     return { ok: true, value: { intent, id, ...version } };
   }
 
+  if (transition) return { ok: true, value: { intent, id, ...version } };
+  const initialStatus = form.get('initialStatus');
+  if (initialStatus !== null && initialStatus !== 'draft') return { ok: false, error: 'invalid' };
   const issues = resourceFieldIssues(form);
   if (Object.keys(issues).length) return { ok: false, error: 'invalid' };
   const slug = form.get('slug')!.trim();
@@ -85,7 +94,10 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   const content = { slug, title, description, ...(translation ? { translation } : {}) };
   return {
     ok: true,
-    value: intent === 'create' ? { intent, ...content } : { intent, id, ...version, ...content },
+    value:
+      intent === 'create'
+        ? { intent, ...content, ...(initialStatus === 'draft' ? { initialStatus } : {}) }
+        : { intent, id, ...version, ...content },
   };
 }
 
