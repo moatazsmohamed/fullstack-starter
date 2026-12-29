@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 
 import { listResources } from '../../../lib/resources';
+import { resourceListResponse, RESOURCE_LIST_UNAVAILABLE } from '../../../lib/resource-api';
 
 export const dynamic = 'force-dynamic';
 
@@ -9,8 +10,8 @@ export async function GET(request: Request) {
 
   try {
     const resources = await listResources(url.searchParams.get('limit'));
-    return NextResponse.json({ resources });
+    return NextResponse.json(resourceListResponse(resources));
   } catch {
-    return NextResponse.json({ resources: [], error: 'resources_unavailable' }, { status: 503 });
+    return NextResponse.json(RESOURCE_LIST_UNAVAILABLE, { status: 503 });
   }
 }

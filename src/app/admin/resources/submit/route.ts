@@ -53,21 +53,32 @@ export async function POST(request: Request): Promise<Response> {
     );
 
   try {
-    const model = getPrisma().resource;
+    const db = getPrisma();
+    const model = db.resource;
     const value = parsed.value;
     // Previous editor forms must refresh: no unversioned write can overwrite a newer edit.
     if (value.intent !== 'create' && value.revision === undefined) return failure('conflict', 409);
     if (value.intent === 'delete') {
-      const deleted = await model.deleteMany({
-        where: { id: value.id, revision: value.revision, status: 'archived' },
+      const deleted = await db.$transaction(async (tx) => {
+        const result = await tx.resource.deleteMany({
+          where: { id: value.id, revision: value.revision, status: 'archived' },
+        });
+        if (result.count === 1)
+          await tx.adminAudit.create({ data: { action: 'resource_deleted', targetId: value.id } });
+        return result;
       });
       return deleted.count ? success('deleted') : failure('conflict', 409);
     }
     if (value.intent !== 'create' && value.intent !== 'update') {
       const transition = resourceTransitions[value.intent];
-      const changed = await model.updateMany({
-        where: { id: value.id, revision: value.revision, status: { in: [...transition.from] } },
-        data: { status: transition.to, revision: { increment: 1 } },
+      const changed = await db.$transaction(async (tx) => {
+        const result = await tx.resource.updateMany({
+          where: { id: value.id, revision: value.revision, status: { in: [...transition.from] } },
+          data: { status: transition.to, revision: { increment: 1 } },
+        });
+        if (result.count === 1 && value.intent === 'archive')
+          await tx.adminAudit.create({ data: { action: 'resource_archived', targetId: value.id } });
+        return result;
       });
       return changed.count ? success(transition.message) : failure('conflict', 409);
     }

@@ -23,7 +23,8 @@
     "db:seed": "prisma db seed",
     "db:studio": "prisma studio",
     "setup": "npm run db:generate && npm run db:deploy && npm run db:seed",
-    "test:a11y": "node tests/smoke.mjs --a11y"
+    "test:a11y": "node tests/smoke.mjs --a11y",
+    "audit:prune": "node scripts/audit-prune.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

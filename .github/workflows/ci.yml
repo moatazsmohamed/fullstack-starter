@@ -28,6 +28,7 @@ jobs:
         run: |
           set -euo pipefail
           source .env.example
+          POSTGRES_DB=starter_audit_disposable_ci
           POSTGRES_PASSWORD="$(openssl rand -hex 32)"
           DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}"
           echo "::add-mask::${POSTGRES_PASSWORD}"
@@ -49,6 +50,7 @@ jobs:
       - run: npm run test:smoke
         env:
           RUN_ADMIN_SMOKE: '1'
+      - run: node tests/audit-prune-flow.mjs
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes

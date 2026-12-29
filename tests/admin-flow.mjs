@@ -120,6 +120,14 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   let cookie;
   const discoverySlugs = [];
   const productFixtures = [];
+  const auditTargetIds = [];
+  const auditActions = async (id) =>
+    (
+      await pool.query(
+        'SELECT "action" FROM "AdminAudit" WHERE "targetId" = $1 ORDER BY "occurredAt", "id"',
+        [id],
+      )
+    ).rows.map((row) => row.action);
   const resourceSlug = 'smoke-' + randomBytes(12).toString('hex');
   const resourceTitle = 'AAA ' + resourceSlug + ' مورد تجريبي';
   const resourceFields = {
@@ -228,6 +236,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     const createdProduct = await queryProduct(pool, productName);
     assert.ok(createdProduct, 'the authenticated create should persist a product');
     assert.equal(createdProduct.priceCents, 1235, '12.35 should persist as 1235 cents');
+    auditTargetIds.push(createdProduct.id);
     const afterCreateHtml = await (await get(baseUrl, '/admin', cookie)).text();
     assert.ok(
       afterCreateHtml.includes(productName),
@@ -380,6 +389,31 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       'deletion without confirm=yes must retain the product',
     );
 
+    assert.deepEqual(await auditActions(createdProduct.id), []);
+    // Fault injection is limited to this synthetic record in the disposable test DB.
+    // If the log cannot be persisted, the matching product deletion must roll back.
+    const constraint = 'audit_smoke_failure_' + randomBytes(8).toString('hex');
+    assert.match(createdProduct.id, /^[A-Za-z0-9_-]+$/);
+    await pool.query(
+      'ALTER TABLE "AdminAudit" ADD CONSTRAINT "' +
+        constraint +
+        '" CHECK ("targetId" <> \'' +
+        createdProduct.id +
+        "') NOT VALID",
+    );
+    try {
+      const failure = await productJson({
+        intent: 'delete',
+        id: createdProduct.id,
+        confirm: 'yes',
+      });
+      assert.equal(failure.status, 503);
+      assert.deepEqual(await failure.json(), { ok: false, error: 'unavailable' });
+      assert.ok(await queryProduct(pool, updatedProductName));
+      assert.deepEqual(await auditActions(createdProduct.id), []);
+    } finally {
+      await pool.query('ALTER TABLE "AdminAudit" DROP CONSTRAINT "' + constraint + '"');
+    }
     const deleteProduct = await postForm(
       baseUrl,
       '/admin/products',
@@ -401,6 +435,20 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       null,
       'confirm=yes should delete the product',
     );
+
+    assert.deepEqual(await auditActions(createdProduct.id), ['product_deleted']);
+    const repeatedDelete = await postForm(
+      baseUrl,
+      '/admin/products',
+      {
+        intent: 'delete',
+        id: createdProduct.id,
+        confirm: 'yes',
+      },
+      cookie,
+    );
+    assert.equal(result(repeatedDelete, 'error'), 'missing');
+    assert.deepEqual(await auditActions(createdProduct.id), ['product_deleted']);
 
     const resourcePage = await get(baseUrl, '/admin/resources', cookie);
     assert.equal(resourcePage.status, 200);
@@ -433,6 +481,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.equal(createdResource.status, 303);
     assert.equal(result(createdResource, 'status'), 'created');
     const resource = await lookupResource();
+    auditTargetIds.push(resource.id);
     const adminSearch = await (
       await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)
     ).text();
@@ -742,9 +791,11 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       ),
       'conflict',
     );
+    assert.deepEqual(await auditActions(resource.id), []);
     const beforeArchive = await lookupResource();
     assert.equal(result(await lifecycle('archive'), 'status'), 'archived');
     assert.equal((await lookupResource()).status, 'archived');
+    assert.deepEqual(await auditActions(resource.id), ['resource_archived']);
     assert.equal((await lookupResource()).title, beforeArchive.title);
     assert.match(
       await (await get(baseUrl, '/admin/resources?q=' + resourceSlug, cookie)).text(),
@@ -766,6 +817,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     );
     assert.equal(result(missingConfirm, 'error'), 'confirm');
     assert.ok(await lookupResource());
+    assert.deepEqual(await auditActions(resource.id), ['resource_archived', 'resource_archived']);
     const confirmedDelete = await postForm(
       baseUrl,
       resourceRoute,
@@ -778,6 +830,11 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       cookie,
     );
     assert.equal(result(confirmedDelete, 'status'), 'deleted');
+    assert.deepEqual(await auditActions(resource.id), [
+      'resource_archived',
+      'resource_archived',
+      'resource_deleted',
+    ]);
     assert.equal(await lookupResource(), null);
     assert.equal((await get(baseUrl, '/en/resources/' + resourceSlug)).status, 404);
     assert.ok(
@@ -917,6 +974,9 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         updatedProductName,
         unauthenticatedName,
         productName + '-expired',
+      ]);
+      await pool.query('DELETE FROM "AdminAudit" WHERE "targetId" = ANY($1::text[])', [
+        auditTargetIds,
       ]);
       await pool.query('DELETE FROM "Product" WHERE "id" = ANY($1::text[])', [productFixtures]);
       await pool.query('DELETE FROM "Resource" WHERE "slug" = $1', [resourceSlug]);
