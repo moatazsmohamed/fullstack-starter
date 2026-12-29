@@ -203,6 +203,15 @@ async function main() {
       'every resource should have a string title',
     );
 
+    assert.deepEqual(Object.keys(apiPayload), ['resources']);
+    for (const resource of apiPayload.resources)
+      assert.deepEqual(Object.keys(resource).sort(), ['description', 'slug', 'title']);
+    const one = await fetch(baseUrl + '/api/resources?limit=1');
+    assert.equal(one.status, 200);
+    assert.match(one.headers.get('content-type'), /application\/json/);
+    assert.deepEqual(await one.json(), { resources: apiPayload.resources.slice(0, 1) });
+    assert.deepEqual(await readJson(baseUrl + '/api/resources?limit=invalid'), apiPayload);
+
     const title = apiPayload.resources.find((resource) => resource.title.trim())?.title.trim();
     assert.ok(title, 'the resources API should contain at least one non-empty title');
     const escapedTitle = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

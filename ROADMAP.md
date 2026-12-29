@@ -16,7 +16,7 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 | 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 | 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 
-**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). **Updates 28–33 are merged** [#26](https://github.com/moatazsmohamed/fullstack-starter/pull/26), main `b20610b1`, CI [52325518464](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52325518464). **Updates 34–37 are merged** [#27](https://github.com/moatazsmohamed/fullstack-starter/pull/27), main `c9800bd2`, CI [52344171444](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52344171444). **Updates 38–40 are merged** [#28](https://github.com/moatazsmohamed/fullstack-starter/pull/28), main `3c2d1435`, CI [52386958479](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52386958479). Updates 41–43 are candidates in this branch; 44–100 planned.
+**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). **Updates 28–33 are merged** [#26](https://github.com/moatazsmohamed/fullstack-starter/pull/26), main `b20610b1`, CI [52325518464](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52325518464). **Updates 34–37 are merged** [#27](https://github.com/moatazsmohamed/fullstack-starter/pull/27), main `c9800bd2`, CI [52344171444](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52344171444). **Updates 38–40 are merged** [#28](https://github.com/moatazsmohamed/fullstack-starter/pull/28), main `3c2d1435`, CI [52386958479](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52386958479). **Updates 41–43 are merged** [#29](https://github.com/moatazsmohamed/fullstack-starter/pull/29), main `5ab1d0ab`, CI [52423172058](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52423172058). Updates 44–47 are candidates in this branch; 48–100 planned.
 
 ## Discovery and accessible interaction
 
@@ -54,16 +54,16 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 38. Add category labels with predictable query behavior and a safe default. — **merged** #28.
 39. Add keyboard-accessible category filters on the public catalog. — **merged** #28.
 40. Add admin category edit validation and duplicate handling. — **merged** #28.
-41. Add product admin field-specific errors while preserving cents precision. — candidate; fixed issue codes, accessible field feedback and exact integer cents.
-42. Add product admin search and stable paginated sort. — candidate; bounded literal query, tie-breaker, filter-preserving links and POST.
-43. Add stale-session handling on admin form submission without losing trust boundaries. — candidate; explicit re-login, allowlisted area and no automatic replay.
-44. Add a minimal destructive-action audit log excluding secrets and raw request bodies.
-45. Add audit log retention policy, local prune command and tests with synthetic records.
+41. Add product admin field-specific errors while preserving cents precision. — merged #29; fixed issue codes, accessible field feedback and exact integer cents.
+42. Add product admin search and stable paginated sort. — merged #29; bounded literal query, tie-breaker, filter-preserving links and POST.
+43. Add stale-session handling on admin form submission without losing trust boundaries. — merged #29; explicit re-login, allowlisted area and no automatic replay.
+44. Add a minimal destructive-action audit log excluding secrets and raw request bodies. — candidate; transactional delete/archive events.
+45. Add audit log retention policy, local prune command and tests with synthetic records. — candidate; guarded 90-day dry-run/apply.
 
 ## API, security and data integrity
 
-46. Define a typed resource response contract and add contract tests for old clients.
-47. Document examples of errors and status codes; align integration assertions.
+46. Define a typed resource response contract and add contract tests for old clients. — candidate; explicit wire type and field projection.
+47. Document examples of errors and status codes; align integration assertions. — candidate; actual route status/error tests and HTTP legacy shape.
 48. Provide public resource detail API with bounded lookup and explicit 404.
 49. Add documented optional API discovery parameters without changing legacy defaults.
 50. Add a compatibility regression test with an old API consumer fixture.

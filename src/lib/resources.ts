@@ -12,11 +12,8 @@ import { parseResourceLimit } from './resource-query';
 import { publicResourceWhere } from './resource-status';
 import type { ResourceCategory } from './resource-category';
 
-export type ResourceSummary = {
-  slug: string;
-  title: string;
-  description: string;
-};
+import type { ResourceSummary } from './resource-api';
+export type { ResourceSummary } from './resource-api';
 
 export type ResourceWithTranslation = ResourceSummary & {
   titleEn?: string | null;

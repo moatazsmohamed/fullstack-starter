@@ -55,3 +55,18 @@ model AdminLoginWindow {
   attempts  Int
   expiresAt DateTime
 }
+
+enum AdminAuditAction {
+  product_deleted
+  resource_archived
+  resource_deleted
+}
+
+model AdminAudit {
+  id         String           @id @default(cuid())
+  action     AdminAuditAction
+  targetId   String           @db.VarChar(128)
+  occurredAt DateTime         @default(now()) @db.Timestamptz(3)
+
+  @@index([occurredAt])
+}

@@ -50,7 +50,8 @@ export async function POST(request: Request): Promise<Response> {
   }
 
   try {
-    const product = getPrisma().product;
+    const db = getPrisma();
+    const product = db.product;
     const value = parsed.value;
     if (value.intent === 'create') {
       await product.create({
@@ -65,7 +66,12 @@ export async function POST(request: Request): Promise<Response> {
       });
       return result.count === 1 ? success('updated') : failure('missing', 404);
     }
-    const result = await product.deleteMany({ where: { id: value.id } });
+    const result = await db.$transaction(async (tx) => {
+      const deleted = await tx.product.deleteMany({ where: { id: value.id } });
+      if (deleted.count === 1)
+        await tx.adminAudit.create({ data: { action: 'product_deleted', targetId: value.id } });
+      return deleted;
+    });
     return result.count === 1 ? success('deleted') : failure('missing', 404);
   } catch {
     return failure('unavailable', 503);
