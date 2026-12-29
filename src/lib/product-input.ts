@@ -35,6 +35,39 @@ export type ProductInputResult =
   { ok: true; value: ProductInput } | { ok: false; error: ProductInputError };
 
 export type ProductInputSource = Record<string, unknown> | URLSearchParams | Pick<FormData, 'get'>;
+export type ProductField = 'name' | 'price' | 'description';
+export type ProductFieldIssue = 'required' | 'length' | 'format' | 'duplicate';
+export type ProductFieldIssues = Partial<Record<ProductField, ProductFieldIssue>>;
+const productFields = ['name', 'price', 'description'] as const;
+
+function duplicate(source: ProductInputSource, field: string): boolean {
+  return (
+    (source instanceof FormData || source instanceof URLSearchParams) &&
+    source.getAll(field).length > 1
+  );
+}
+
+// Return only fixed codes. No form values travel back from the server.
+export function productFieldIssues(source: ProductInputSource): ProductFieldIssues {
+  const issues: ProductFieldIssues = {};
+  for (const field of productFields) {
+    const raw = getValue(source, field);
+    const value = typeof raw === 'string' ? raw.trim() : '';
+    if (duplicate(source, field)) issues[field] = 'duplicate';
+    else if (raw != null && typeof raw !== 'string') issues[field] = 'format';
+    else if (field !== 'description' && !value) issues[field] = 'required';
+    else if (field === 'name' && value.length > PRODUCT_NAME_MAX_LENGTH) issues[field] = 'length';
+    else if (field === 'description' && value.length > PRODUCT_DESCRIPTION_MAX_LENGTH)
+      issues[field] = 'length';
+    else if (field === 'price' && parsePriceCents(value) === null) issues[field] = 'format';
+  }
+  return issues;
+}
+
+// The amount is an integer, never a floating-point calculation.
+export function formatPriceInput(priceCents: number): string {
+  return String(Math.trunc(priceCents / 100)) + '.' + String(priceCents % 100).padStart(2, '0');
+}
 
 const ARABIC_DIGITS = '٠١٢٣٤٥٦٧٨٩';
 const PERSIAN_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
@@ -140,7 +173,12 @@ function parseId(value: string | undefined, required: boolean): string | undefin
  * Validate and normalize native form fields without touching the database.
  */
 export function parseProductInput(source: ProductInputSource): ProductInputResult {
-  if (getValues(source).some(isFileValue)) {
+  if (
+    getValues(source).some(isFileValue) ||
+    ['intent', 'id', 'name', 'description', 'price', 'confirm'].some((key) =>
+      duplicate(source, key),
+    )
+  ) {
     return { ok: false, error: 'invalid' };
   }
 
@@ -172,12 +210,7 @@ export function parseProductInput(source: ProductInputSource): ProductInputResul
   const description = stringValue(source, 'description')?.trim() ?? '';
   const priceCents = parsePriceCents(stringValue(source, 'price'));
 
-  if (
-    !name ||
-    name.length > PRODUCT_NAME_MAX_LENGTH ||
-    description.length > PRODUCT_DESCRIPTION_MAX_LENGTH ||
-    priceCents === null
-  ) {
+  if (!name || priceCents === null || Object.keys(productFieldIssues(source)).length) {
     return { ok: false, error: 'invalid' };
   }
 

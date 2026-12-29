@@ -137,3 +137,47 @@ describe('parseProductInput', () => {
     });
   });
 });
+
+describe('editor field feedback', () => {
+  it('returns fixed field codes for missing, malformed, and overlong fields', async () => {
+    const { productFieldIssues } = await import('../../src/lib/product-input');
+    expect(
+      productFieldIssues({
+        intent: 'update',
+        name: ' ',
+        price: '123.456',
+        description: 'X'.repeat(2001),
+      }),
+    ).toEqual({ name: 'required', price: 'format', description: 'length' });
+    expect(productFieldIssues({ name: 'n'.repeat(121), price: '٠٫٢٩' })).toEqual({
+      name: 'length',
+    });
+    expect(productFieldIssues({ name: 'Valid', price: '0' })).toEqual({});
+  });
+  it.each(['intent', 'id', 'name', 'price', 'description', 'confirm'])(
+    'rejects duplicate %s fields',
+    (field) => {
+      const form = new URLSearchParams({ intent: 'create', name: 'Valid', price: '0.29' });
+      form.append(field, 'a');
+      form.append(field, 'b');
+      expect(parseProductInput(form)).toEqual({ ok: false, error: 'invalid' });
+    },
+  );
+  it('annotates duplicate and file-valued editor fields', async () => {
+    const { productFieldIssues } = await import('../../src/lib/product-input');
+    const form = new FormData();
+    form.append('name', 'One');
+    form.append('name', 'Two');
+    form.append('description', new File(['fixture'], 'fixture.txt'));
+    form.append('price', '12.30');
+    expect(productFieldIssues(form)).toEqual({ name: 'duplicate', description: 'format' });
+  });
+  it('round-trips integer cents exactly including the upper bound', async () => {
+    const { formatPriceInput } = await import('../../src/lib/product-input');
+    for (const cents of [0, 1, 9, 10, 29, 99, 100, 12345, PRODUCT_PRICE_MAX_CENTS]) {
+      expect(parsePriceCents(formatPriceInput(cents))).toBe(cents);
+    }
+    expect(formatPriceInput(29)).toBe('0.29');
+    expect(formatPriceInput(PRODUCT_PRICE_MAX_CENTS)).toBe('9999999.99');
+  });
+});

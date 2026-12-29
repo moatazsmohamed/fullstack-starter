@@ -293,6 +293,8 @@ async function main() {
       if (runAdminSmoke) {
         const { runPublicationBrowserFlow } = await import('./publication-browser.mjs');
         await runPublicationBrowserFlow(baseUrl, adminPassword);
+        const { runProductEditorBrowserFlow } = await import('./product-editor-browser.mjs');
+        await runProductEditorBrowserFlow(baseUrl, adminPassword);
       }
     }
 

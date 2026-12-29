@@ -4,6 +4,15 @@ import { redirect } from 'next/navigation';
 
 import { isAdmin } from '@/lib/admin-auth';
 import { getPrisma } from '@/lib/db';
+import type { Prisma } from '@/generated/prisma/client';
+import { DISCOVERY_QUERY_MAX, escapeSearch } from '@/lib/discovery';
+import {
+  productAdminQuery,
+  productAdminPageCount,
+  productAdminUrl,
+  PRODUCT_ADMIN_PAGE_SIZE,
+} from '@/lib/product-admin-navigation';
+import { ProductForm } from './products/product-form';
 
 import styles from './admin.module.css';
 
@@ -16,7 +25,7 @@ export const metadata: Metadata = {
 };
 export const dynamic = 'force-dynamic';
 
-const PAGE_SIZE = 8;
+const PAGE_SIZE = PRODUCT_ADMIN_PAGE_SIZE;
 
 type SearchParams = Promise<Record<string, string | string[] | undefined>>;
 
@@ -31,12 +40,7 @@ type Product = {
 
 function getParam(params: Record<string, string | string[] | undefined>, key: string) {
   const value = params[key];
-  return Array.isArray(value) ? (value[0] ?? null) : (value ?? null);
-}
-
-function getPage(value: string | null) {
-  const page = Number.parseInt(value ?? '1', 10);
-  return Number.isFinite(page) && page > 0 ? page : 1;
+  return typeof value === 'string' ? value : null;
 }
 
 function formatPrice(priceCents: number) {
@@ -68,12 +72,22 @@ const errorMessages = {
 } as const;
 
 export default async function AdminPage({ searchParams }: { searchParams: SearchParams }) {
-  if (!(await isAdmin())) {
+  if (!(await isAdmin().catch(() => false))) {
     redirect('/admin/login');
   }
 
   const params = await searchParams;
-  const page = getPage(getParam(params, 'page'));
+  const { q, page } = productAdminQuery(params);
+  const term = escapeSearch(q);
+  const where: Prisma.ProductWhereInput = q
+    ? {
+        OR: [
+          { name: { contains: term, mode: 'insensitive' } },
+          { description: { contains: term, mode: 'insensitive' } },
+          { id: { contains: term, mode: 'insensitive' } },
+        ],
+      }
+    : {};
   const status = getParam(params, 'status');
   const error = getParam(params, 'error');
   const validStatus = status && Object.hasOwn(statusMessages, status) ? status : null;
@@ -86,10 +100,11 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
 
   try {
     const prisma = getPrisma();
-    total = await prisma.product.count();
-    const totalPagesForQuery = Math.max(1, Math.ceil(total / PAGE_SIZE));
+    total = await prisma.product.count({ where });
+    const totalPagesForQuery = productAdminPageCount(total);
     currentPage = Math.min(page, totalPagesForQuery);
     products = await prisma.product.findMany({
+      where,
       orderBy: [{ createdAt: 'desc' }, { id: 'desc' }],
       skip: (currentPage - 1) * PAGE_SIZE,
       take: PAGE_SIZE,
@@ -98,7 +113,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
     unavailable = true;
   }
 
-  const totalPages = Math.max(1, Math.ceil(total / PAGE_SIZE));
+  const totalPages = productAdminPageCount(total);
   const hasProducts = products.length > 0;
   const showUnavailable = unavailable || validError === 'unavailable';
 
@@ -147,39 +162,7 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
           <h2 id="create-heading">إضافة منتج</h2>
           <p>أدخل اسم المنتج وسعره بالجنيه المصري. الوصف اختياري.</p>
         </div>
-        <form className={styles.form} action="/admin/products" method="post">
-          <input type="hidden" name="intent" value="create" />
-          <div className={styles.formGrid}>
-            <div className={styles.field}>
-              <label htmlFor="new-name">اسم المنتج</label>
-              <input id="new-name" name="name" type="text" required maxLength={120} />
-            </div>
-            <div className={styles.field}>
-              <label htmlFor="new-price">السعر بالجنيه المصري</label>
-              <input
-                id="new-price"
-                name="price"
-                type="number"
-                inputMode="decimal"
-                min="0"
-                max="9999999.99"
-                step="0.01"
-                required
-                dir="ltr"
-                placeholder="0.00"
-              />
-            </div>
-            <div className={`${styles.field} ${styles.fullField}`}>
-              <label htmlFor="new-description">
-                الوصف <span>(اختياري)</span>
-              </label>
-              <textarea id="new-description" name="description" rows={3} maxLength={2000} />
-            </div>
-          </div>
-          <button className={styles.primaryButton} type="submit">
-            إضافة المنتج
-          </button>
-        </form>
+        {!unavailable && <ProductForm query={{ q, page: currentPage }} />}
       </section>
 
       <section className={styles.productsSection} id="products" aria-labelledby="products-heading">
@@ -188,13 +171,34 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
             <p className={styles.sectionKicker}>الكتالوج</p>
             <h2 id="products-heading">المنتجات الحالية</h2>
           </div>
-          {!unavailable && total > 0 ? <p className={styles.countLabel}>{total} منتج</p> : null}
+          {!unavailable ? <p className={styles.countLabel}>{total} منتج</p> : null}
         </div>
 
+        <form className={styles.form} action="/admin" method="get" role="search">
+          <div className={styles.field}>
+            <label htmlFor="admin-product-query">البحث في المنتجات</label>
+            <input
+              id="admin-product-query"
+              name="q"
+              type="search"
+              dir="auto"
+              defaultValue={q}
+              maxLength={DISCOVERY_QUERY_MAX}
+            />
+          </div>
+          <button className={styles.primaryButton} type="submit">
+            بحث
+          </button>
+          {q && <Link href="/admin#products">مسح البحث</Link>}
+        </form>
         {!unavailable && !hasProducts ? (
           <div className={styles.emptyState}>
-            <h3>لا توجد منتجات بعد</h3>
-            <p>ابدأ بإضافة أول منتج من النموذج أعلاه، وستظهر تفاصيله هنا.</p>
+            <h3>{q ? 'لا توجد منتجات مطابقة.' : 'لا توجد منتجات بعد'}</h3>
+            <p>
+              {q
+                ? 'جرّب اسمًا أو وصفًا مختلفًا، أو امسح البحث.'
+                : 'ابدأ بإضافة أول منتج من النموذج أعلاه، وستظهر تفاصيله هنا.'}
+            </p>
           </div>
         ) : null}
 
@@ -210,56 +214,21 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
                     {formatPrice(product.priceCents)} · أُضيف {formatDate(product.createdAt)}
                   </span>
                 </div>
-                <form className={styles.form} action="/admin/products" method="post">
-                  <input type="hidden" name="intent" value="update" />
-                  <input type="hidden" name="id" value={product.id} />
-                  <div className={styles.formGrid}>
-                    <div className={styles.field}>
-                      <label htmlFor={`name-${product.id}`}>اسم المنتج</label>
-                      <input
-                        id={`name-${product.id}`}
-                        name="name"
-                        type="text"
-                        required
-                        maxLength={120}
-                        defaultValue={product.name}
-                      />
-                    </div>
-                    <div className={styles.field}>
-                      <label htmlFor={`price-${product.id}`}>السعر بالجنيه المصري</label>
-                      <input
-                        id={`price-${product.id}`}
-                        name="price"
-                        type="number"
-                        inputMode="decimal"
-                        min="0"
-                        max="9999999.99"
-                        step="0.01"
-                        required
-                        dir="ltr"
-                        defaultValue={(product.priceCents / 100).toFixed(2)}
-                      />
-                    </div>
-                    <div className={`${styles.field} ${styles.fullField}`}>
-                      <label htmlFor={`description-${product.id}`}>
-                        الوصف <span>(اختياري)</span>
-                      </label>
-                      <textarea
-                        id={`description-${product.id}`}
-                        name="description"
-                        rows={3}
-                        maxLength={2000}
-                        defaultValue={product.description}
-                      />
-                    </div>
-                  </div>
-                  <div className={styles.cardActions}>
-                    <button className={styles.primaryButton} type="submit">
-                      حفظ التعديلات
-                    </button>
-                  </div>
-                </form>
-                <form className={styles.deleteForm} action="/admin/products" method="post">
+                <ProductForm
+                  key={product.id + '-' + product.updatedAt.toISOString()}
+                  product={{
+                    id: product.id,
+                    name: product.name,
+                    description: product.description,
+                    priceCents: product.priceCents,
+                  }}
+                  query={{ q, page: currentPage }}
+                />
+                <form
+                  className={styles.deleteForm}
+                  action={productAdminUrl({ q, page: currentPage }, { action: true })}
+                  method="post"
+                >
                   <input type="hidden" name="intent" value="delete" />
                   <input type="hidden" name="id" value={product.id} />
                   <label className={styles.confirmLabel}>
@@ -278,7 +247,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
         {!unavailable && totalPages > 1 ? (
           <nav className={styles.pagination} aria-label="صفحات المنتجات">
             {currentPage > 1 ? (
-              <Link href={`/admin?page=${currentPage - 1}#products`}>السابق</Link>
+              <Link href={productAdminUrl({ q, page: currentPage - 1 }, { anchor: true })}>
+                السابق
+              </Link>
             ) : (
               <span />
             )}
@@ -286,7 +257,9 @@ export default async function AdminPage({ searchParams }: { searchParams: Search
               صفحة {currentPage} من {totalPages}
             </span>
             {currentPage < totalPages ? (
-              <Link href={`/admin?page=${currentPage + 1}#products`}>التالي</Link>
+              <Link href={productAdminUrl({ q, page: currentPage + 1 }, { anchor: true })}>
+                التالي
+              </Link>
             ) : (
               <span />
             )}

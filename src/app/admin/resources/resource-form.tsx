@@ -1,6 +1,7 @@
 'use client';
 import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
+import { adminLoginHref } from '@/lib/admin-session';
 import {
   RESOURCE_SLUG_MAX,
   RESOURCE_TITLE_MAX,
@@ -33,6 +34,7 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
   const [fields, setFields] = useState<ResourceFieldIssues>({});
   const [status, setStatus] = useState('');
   const [pending, setPending] = useState(false);
+  const [expired, setExpired] = useState(false);
   function issue(field: ResourceField) {
     return fields[field];
   }
@@ -69,6 +71,7 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
       if (typeof value === 'string') data.append(name, value);
     setPending(true);
     setStatus('');
+    setExpired(false);
     setFields({});
     try {
       const response = await fetch('/admin/resources/submit', {
@@ -85,7 +88,8 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
         return;
       }
       if (result.error === 'login') {
-        setStatus('انتهت الجلسة. انسخ تعديلاتك ثم سجّل الدخول مجددًا.');
+        setExpired(true);
+        setStatus('انتهت الجلسة. سجّل الدخول في تبويب جديد ثم راجع وحاول الحفظ مرة أخرى بنفسك.');
         return;
       }
       const issues: ResourceFieldIssues = result.fields ?? {};
@@ -222,6 +226,16 @@ export function ResourceForm({ resource }: { resource?: Resource }) {
         <p role="alert" className={styles.notice + ' ' + styles.error}>
           {status}
         </p>
+      )}
+      {expired && (
+        <a
+          className={styles.backLink}
+          href={adminLoginHref('resources', 'expired')}
+          target="_blank"
+          rel="noopener noreferrer"
+        >
+          تسجيل الدخول في تبويب جديد
+        </a>
       )}
       <button className={styles.primaryButton} type="submit" disabled={pending}>
         {pending ? 'جاري الحفظ…' : resource ? 'حفظ التعديلات' : 'حفظ مسودة'}
