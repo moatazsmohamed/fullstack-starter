@@ -6,6 +6,7 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { runAdminFlow } from './admin-flow.mjs';
 import { runLegacyResourceClient } from './legacy-resource-client.mjs';
+import { assertAdminHeaders, assertReportOnlyCsp } from './security-headers.mjs';
 
 const HOST = process.env.SMOKE_HOST;
 if (!HOST) throw new Error('Set SMOKE_HOST to a loopback address for the smoke test.');
@@ -168,6 +169,7 @@ async function main() {
 
   try {
     const homeResponse = await waitForHttp(`${baseUrl}/`, child, getOutput);
+    assertReportOnlyCsp(homeResponse, 'Arabic catalog');
     const homeHtml = await homeResponse.text();
     assert.match(homeHtml, /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
     assert.match(homeHtml, /href="\/en"/);
@@ -251,6 +253,7 @@ async function main() {
 
     const englishResponse = await fetch(`${baseUrl}/en`);
     assert.equal(englishResponse.status, 200);
+    assertReportOnlyCsp(englishResponse, 'English catalog');
     const englishHtml = await englishResponse.text();
     assert.match(englishHtml, /<html[^>]+lang="en"[^>]+dir="ltr"/i);
     assert.match(englishHtml, /href="\/icon-en.svg"/);
@@ -278,6 +281,7 @@ async function main() {
     assert.match(englishHtml, /href="\/en\/resources\/quick-start-guide"/);
     const detailArabicResponse = await fetch(baseUrl + '/resources/quick-start-guide');
     assert.equal(detailArabicResponse.status, 200);
+    assertReportOnlyCsp(detailArabicResponse, 'Arabic detail');
     const detailArabic = await detailArabicResponse.text();
     assert.match(detailArabic, /<html[^>]+lang="ar"[^>]+dir="rtl"/);
     assert.match(detailArabic, /<title>دليل البدء السريع/);
@@ -285,6 +289,7 @@ async function main() {
     assert.match(detailArabic, /href="\/en\/resources\/quick-start-guide"/);
     const detailEnglishResponse = await fetch(baseUrl + '/en/resources/quick-start-guide');
     assert.equal(detailEnglishResponse.status, 200);
+    assertReportOnlyCsp(detailEnglishResponse, 'English detail');
     const detailEnglish = await detailEnglishResponse.text();
     assert.match(detailEnglish, /<html[^>]+lang="en"[^>]+dir="ltr"/);
     assert.match(detailEnglish, /<title>Quick-start guide/);
@@ -302,6 +307,7 @@ async function main() {
     ]) {
       const response = await fetch(baseUrl + path);
       assert.equal(response.status, 404, path + ' should return proper HTTP 404');
+      assertReportOnlyCsp(response, path);
       const missingHtml = await response.text();
       assert.ok(missingHtml.includes(message));
       // Next's 404 boundary inherits its locale layout metadata; the visible 404 is localized and noindexed.
@@ -317,6 +323,12 @@ async function main() {
 
     const adminLoginResponse = await fetch(`${baseUrl}/admin/login`);
     assert.equal(adminLoginResponse.status, 200);
+    assertAdminHeaders(adminLoginResponse, 'login page');
+    const adminUnknown = await fetch(baseUrl + '/admin/not-an-existing-route', {
+      redirect: 'manual',
+    });
+    assert.equal(adminUnknown.status, 404);
+    assertAdminHeaders(adminUnknown, 'admin route 404');
     assert.match(await adminLoginResponse.text(), /<html[^>]+lang="ar"[^>]+dir="rtl"/i);
 
     if (runAdminSmoke) {
@@ -329,6 +341,8 @@ async function main() {
       const { runAccessibilityFlow } = await import('./accessibility-flow.mjs');
       await runAccessibilityFlow(baseUrl);
       if (runAdminSmoke) {
+        const { runSecurityBrowserFlow } = await import('./security-browser.mjs');
+        await runSecurityBrowserFlow(baseUrl, adminPassword);
         const { runPublicationBrowserFlow } = await import('./publication-browser.mjs');
         await runPublicationBrowserFlow(baseUrl, adminPassword);
         const { runProductEditorBrowserFlow } = await import('./product-editor-browser.mjs');

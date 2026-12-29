@@ -4,7 +4,8 @@ import { adminArea, adminDestination, adminLoginHref } from '@/lib/admin-session
 
 export async function POST(request: Request) {
   if (!adminConfigured()) return formResponse('/admin/login?error=unavailable');
-  if (!validOrigin(request)) return new Response(null, { status: 403 });
+  if (!validOrigin(request))
+    return new Response(null, { status: 403, headers: { 'Cache-Control': 'no-store' } });
   const fields = await readForm(request);
   const area = adminArea(fields?.getAll('area').length === 1 ? fields.get('area') : null);
   const password = fields?.get('password');

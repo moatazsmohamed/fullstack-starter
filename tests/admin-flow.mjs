@@ -2,6 +2,7 @@ import 'dotenv/config';
 import assert from 'node:assert/strict';
 import pg from 'pg';
 import { randomBytes, createHmac } from 'node:crypto';
+import { assertAdminHeaders } from './security-headers.mjs';
 
 const { Pool } = pg;
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
@@ -71,7 +72,10 @@ function sessionCookie(response) {
 
 async function get(baseUrl, path, cookie) {
   const headers = cookie ? { Cookie: cookie } : undefined;
-  return fetch(`${baseUrl}${path}`, { headers, redirect: 'manual' });
+  const response = await fetch(`${baseUrl}${path}`, { headers, redirect: 'manual' });
+  return path === '/admin' || path.startsWith('/admin?') || path.startsWith('/admin/')
+    ? assertAdminHeaders(response, `GET ${path}`)
+    : response;
 }
 
 async function postForm(baseUrl, path, fields, cookie) {
@@ -80,12 +84,13 @@ async function postForm(baseUrl, path, fields, cookie) {
     Origin: baseUrl,
   };
   if (cookie) headers.Cookie = cookie;
-  return fetch(`${baseUrl}${path}`, {
+  const response = await fetch(`${baseUrl}${path}`, {
     method: 'POST',
     headers,
     body: formBody(fields),
     redirect: 'manual',
   });
+  return assertAdminHeaders(response, `POST ${path} (${response.status})`);
 }
 
 async function queryProduct(pool, name) {
@@ -274,17 +279,20 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
 
     // Flat JSON codes only; invalid or repeated fields must not write and must not echo input.
     const productJson = async (fields, session = cookie, path = '/admin/products') =>
-      fetch(baseUrl + path, {
-        method: 'POST',
-        headers: {
-          Origin: baseUrl,
-          Cookie: session,
-          'Content-Type': FORM_CONTENT_TYPE,
-          Accept: 'application/json',
-        },
-        body: typeof fields === 'string' ? fields : formBody(fields),
-        redirect: 'manual',
-      });
+      assertAdminHeaders(
+        await fetch(baseUrl + path, {
+          method: 'POST',
+          headers: {
+            Origin: baseUrl,
+            Cookie: session,
+            'Content-Type': FORM_CONTENT_TYPE,
+            Accept: 'application/json',
+          },
+          body: typeof fields === 'string' ? fields : formBody(fields),
+          redirect: 'manual',
+        }),
+        `POST ${path} (JSON)`,
+      );
     const invalidEdit = await productJson({
       intent: 'update',
       id: createdProduct.id,
@@ -464,6 +472,21 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       redirect: 'manual',
     });
     assert.equal(crossOrigin.status, 403);
+    assertAdminHeaders(crossOrigin, 'cross-origin resource rejection');
+    for (const path of ['/admin/login/submit', '/admin/logout', '/admin/products']) {
+      const rejected = await fetch(baseUrl + path, {
+        method: 'POST',
+        headers: {
+          Origin: 'https://example.invalid',
+          'Content-Type': FORM_CONTENT_TYPE,
+          Cookie: cookie,
+        },
+        body: '',
+        redirect: 'manual',
+      });
+      assert.equal(rejected.status, 403);
+      assertAdminHeaders(rejected, `cross-origin ${path}`);
+    }
     assert.equal(await lookupResource(), null);
     const invalidResource = await postForm(
       baseUrl,
@@ -613,6 +636,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       }),
       redirect: 'manual',
     });
+    assertAdminHeaders(categoryError, 'resource enhanced response');
     assert.equal(categoryError.status, 400);
     assert.deepEqual(await categoryError.json(), {
       ok: false,
@@ -637,6 +661,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         }) + '&category=backend',
       redirect: 'manual',
     });
+    assertAdminHeaders(categoryDuplicate, 'resource enhanced response');
     assert.equal(categoryDuplicate.status, 400);
     assert.deepEqual(await categoryDuplicate.json(), {
       ok: false,
@@ -782,6 +807,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       body: formBody({ ...resourceFields, titleEn: 'Half', descriptionEn: '' }),
       redirect: 'manual',
     });
+    assertAdminHeaders(invalidJson, 'resource enhanced response');
     assert.equal(invalidJson.status, 400);
     const fieldResult = await invalidJson.json();
     assert.deepEqual(fieldResult, {
@@ -972,6 +998,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       body: formBody(resourceFields),
       redirect: 'manual',
     });
+    assertAdminHeaders(expiredResource, 'resource enhanced response');
     assert.equal(expiredResource.status, 401);
     assert.deepEqual(await expiredResource.json(), { ok: false, error: 'login' });
     const expiredResourceNative = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
