@@ -26,7 +26,8 @@
     "test:a11y": "node tests/smoke.mjs --a11y",
     "audit:prune": "node scripts/audit-prune.mjs",
     "env:check": "node --import tsx scripts/check-environment.ts",
-    "test:missing-db": "node tests/missing-db.mjs"
+    "test:missing-db": "node tests/missing-db.mjs",
+    "test:auth-security": "node tests/login-security.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
