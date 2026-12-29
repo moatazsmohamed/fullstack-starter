@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 
 import { adminConfigured, isAdmin } from '@/lib/admin-auth';
+import { adminArea, adminDestination } from '@/lib/admin-session';
 
 import styles from '../admin.module.css';
 
@@ -23,17 +24,16 @@ function getParam(params: Record<string, string | string[] | undefined>, key: st
 }
 
 const errorMessages = {
+  expired: 'انتهت جلسة الإدارة. سجّل الدخول مجددًا. لم يُحفظ الطلب السابق تلقائيًا.',
   invalid: 'كلمة المرور غير صحيحة. حاول مرة أخرى.',
   limited: 'تم تجاوز عدد المحاولات المسموح به. انتظر قليلًا ثم حاول مرة أخرى.',
   unavailable: 'تسجيل الدخول غير متاح مؤقتًا. حاول مرة أخرى بعد قليل.',
 } as const;
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: SearchParams }) {
-  if (await isAdmin()) {
-    redirect('/admin');
-  }
-
   const params = await searchParams;
+  const area = adminArea(params.area);
+  if (await isAdmin().catch(() => false)) redirect(adminDestination(area));
   const error = getParam(params, 'error');
   const validError = error && Object.hasOwn(errorMessages, error) ? error : null;
   const configured = adminConfigured();
@@ -65,6 +65,7 @@ export default async function AdminLoginPage({ searchParams }: { searchParams: S
             action="/admin/login/submit"
             method="post"
           >
+            <input type="hidden" name="area" value={area} />
             <div className={styles.field}>
               <label htmlFor="password">كلمة المرور</label>
               <input

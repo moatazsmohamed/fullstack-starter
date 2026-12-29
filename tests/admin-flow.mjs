@@ -1,7 +1,7 @@
 import 'dotenv/config';
 import assert from 'node:assert/strict';
 import pg from 'pg';
-import { randomBytes } from 'node:crypto';
+import { randomBytes, createHmac } from 'node:crypto';
 
 const { Pool } = pg;
 const FORM_CONTENT_TYPE = 'application/x-www-form-urlencoded';
@@ -119,6 +119,7 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
   const updatedDescription = 'Updated by the local admin integration flow.';
   let cookie;
   const discoverySlugs = [];
+  const productFixtures = [];
   const resourceSlug = 'smoke-' + randomBytes(12).toString('hex');
   const resourceTitle = 'AAA ' + resourceSlug + ' مورد تجريبي';
   const resourceFields = {
@@ -261,6 +262,105 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       null,
       'the old product name should no longer be present',
     );
+
+    // Flat JSON codes only; invalid or repeated fields must not write and must not echo input.
+    const productJson = async (fields, session = cookie, path = '/admin/products') =>
+      fetch(baseUrl + path, {
+        method: 'POST',
+        headers: {
+          Origin: baseUrl,
+          Cookie: session,
+          'Content-Type': FORM_CONTENT_TYPE,
+          Accept: 'application/json',
+        },
+        body: typeof fields === 'string' ? fields : formBody(fields),
+        redirect: 'manual',
+      });
+    const invalidEdit = await productJson({
+      intent: 'update',
+      id: createdProduct.id,
+      name: ' ',
+      price: '12.345',
+      description: 'x'.repeat(2001),
+    });
+    assert.equal(invalidEdit.status, 400);
+    assert.match(invalidEdit.headers.get('cache-control'), /no-store/);
+    assert.deepEqual(await invalidEdit.json(), {
+      ok: false,
+      error: 'invalid',
+      fields: { name: 'required', price: 'format', description: 'length' },
+    });
+    const duplicatePrice = await productJson(
+      formBody({ intent: 'update', id: createdProduct.id, name: 'Changed', price: '0.29' }) +
+        '&price=0.30',
+    );
+    assert.deepEqual(await duplicatePrice.json(), {
+      ok: false,
+      error: 'invalid',
+      fields: { price: 'duplicate' },
+    });
+    assert.deepEqual(await queryProduct(pool, updatedProductName), updatedProduct);
+    const exactPrice = await productJson({
+      intent: 'update',
+      id: createdProduct.id,
+      name: updatedProductName,
+      description: updatedDescription,
+      price: '٠٫٢٩',
+    });
+    assert.equal(exactPrice.status, 200);
+    assert.deepEqual(await exactPrice.json(), { ok: true, status: 'updated' });
+    assert.equal((await queryProduct(pool, updatedProductName)).priceCents, 29);
+
+    // Tied timestamps and escaped SQL LIKE characters provide deterministic literal search.
+    const productPrefix = 'smoke-products-' + randomBytes(10).toString('hex');
+    for (let i = 0; i < 10; i++) {
+      const id = productPrefix + '-' + String(i).padStart(2, '0');
+      productFixtures.push(id);
+      await pool.query(
+        'INSERT INTO "Product" ("id","name","description","priceCents","createdAt","updatedAt") VALUES ($1,$2,$3,29,$4,$4)',
+        [id, productPrefix + ' item ' + i, 'fixture_%', new Date('2024-01-01T00:00:00Z')],
+      );
+    }
+    const productPage = async (query) => (await get(baseUrl, '/admin?' + query, cookie)).text();
+    const q = 'q=' + encodeURIComponent(productPrefix);
+    const p1 = await productPage(q);
+    const p2 = await productPage(q + '&page=2');
+    for (const id of productFixtures.slice(2).reverse())
+      assert.ok(p1.includes('>' + id + '</span>'));
+    for (const id of productFixtures.slice(0, 2)) {
+      assert.ok(!p1.includes('>' + id + '</span>'));
+      assert.ok(p2.includes('>' + id + '</span>'));
+    }
+    assert.ok(
+      p1.indexOf('>' + productFixtures[9] + '</span>') <
+        p1.indexOf('>' + productFixtures[8] + '</span>'),
+    );
+    assert.match(p1, /page=2#products/);
+    assert.match(await productPage(q + '&page=999999999'), /صفحة .*2.* من .*2/);
+    assert.match(await productPage('q=does-not-exist-' + productPrefix), /لا توجد منتجات مطابقة/);
+    assert.ok(
+      (await productPage('q=' + encodeURIComponent('fixture_%'))).includes(productFixtures[9]),
+    );
+    assert.match(
+      await productPage('q=' + encodeURIComponent('fixture__')),
+      /لا توجد منتجات مطابقة/,
+    );
+    const contextWrite = await postForm(
+      baseUrl,
+      '/admin/products?' + q + '&page=2',
+      {
+        intent: 'update',
+        id: productFixtures[0],
+        name: productPrefix + ' updated',
+        price: '9999999.99',
+      },
+      cookie,
+    );
+    assert.equal(result(contextWrite, 'q'), productPrefix);
+    assert.equal(result(contextWrite, 'page'), '2');
+    assert.equal(result(contextWrite, 'status'), 'updated');
+    assert.equal((await queryProduct(pool, productPrefix + ' updated')).priceCents, 999999999);
+    await pool.query('DELETE FROM "Product" WHERE "id" = ANY($1::text[])', [productFixtures]);
 
     const deleteWithoutConfirmation = await postForm(
       baseUrl,
@@ -749,6 +849,58 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     );
     await pool.query('DELETE FROM "Resource" WHERE "slug" = ANY($1::text[])', [discoverySlugs]);
 
+    // Expire only this synthetic session; do not replay a mutation at re-login.
+    const token = cookie.split('=')[1];
+    const digest = createHmac('sha256', adminPassword).update(token).digest('hex');
+    const expiredSession = await pool.query(
+      'UPDATE "AdminSession" SET "expiresAt" = TIMESTAMP \'2000-01-01 00:00:00\' WHERE "digest" = $1',
+      [digest],
+    );
+    assert.equal(expiredSession.rowCount, 1);
+    const expiredName = productName + '-expired';
+    const expiredPayload = { intent: 'create', name: expiredName, price: '10' };
+    const expiredJson = await productJson(expiredPayload);
+    assert.equal(expiredJson.status, 401);
+    assert.deepEqual(await expiredJson.json(), { ok: false, error: 'login' });
+    const expiredNative = await postForm(baseUrl, '/admin/products', expiredPayload, cookie);
+    assert.equal(expiredNative.status, 303);
+    assert.equal(result(expiredNative, 'error'), 'expired');
+    assert.match(
+      await (await get(baseUrl, '/admin/login?error=expired', cookie)).text(),
+      /انتهت جلسة الإدارة/,
+    );
+    const expiredResource = await fetch(baseUrl + resourceRoute, {
+      method: 'POST',
+      headers: {
+        Origin: baseUrl,
+        Cookie: cookie,
+        'Content-Type': FORM_CONTENT_TYPE,
+        Accept: 'application/json',
+      },
+      body: formBody(resourceFields),
+      redirect: 'manual',
+    });
+    assert.equal(expiredResource.status, 401);
+    assert.deepEqual(await expiredResource.json(), { ok: false, error: 'login' });
+    const expiredResourceNative = await postForm(baseUrl, resourceRoute, resourceFields, cookie);
+    assert.equal(result(expiredResourceNative, 'area'), 'resources');
+    const reLogin = await postForm(baseUrl, '/admin/login/submit', {
+      password: adminPassword,
+      area: 'resources',
+      next: 'https://example.invalid',
+    });
+    assert.equal(redirectPath(reLogin, baseUrl), '/admin/resources');
+    assert.equal(await queryProduct(pool, expiredName), null);
+    assert.equal(await lookupResource(), null);
+    cookie = sessionCookie(reLogin);
+    const tamperedLogin = await postForm(baseUrl, '/admin/login/submit', {
+      password: adminPassword,
+      area: 'https://example.invalid',
+    });
+    assert.equal(redirectPath(tamperedLogin, baseUrl), '/admin');
+    const tamperedCookie = sessionCookie(tamperedLogin);
+    await postForm(baseUrl, '/admin/logout', {}, tamperedCookie);
+
     const logout = await postForm(baseUrl, '/admin/logout', {}, cookie);
     assert.equal(logout.status, 303, 'logout should redirect with 303');
     assert.equal(redirectPath(logout, baseUrl), '/admin/login');
@@ -760,7 +912,13 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.equal(redirectPath(afterLogout, baseUrl), '/admin/login');
   } finally {
     try {
-      await deleteTestProducts(pool, [productName, updatedProductName, unauthenticatedName]);
+      await deleteTestProducts(pool, [
+        productName,
+        updatedProductName,
+        unauthenticatedName,
+        productName + '-expired',
+      ]);
+      await pool.query('DELETE FROM "Product" WHERE "id" = ANY($1::text[])', [productFixtures]);
       await pool.query('DELETE FROM "Resource" WHERE "slug" = $1', [resourceSlug]);
       await pool.query('DELETE FROM "Resource" WHERE "slug" = ANY($1::text[])', [discoverySlugs]);
     } finally {

@@ -1,69 +1,73 @@
 import { isAdmin, validOrigin, formResponse } from '@/lib/admin-auth';
+import { adminLoginHref } from '@/lib/admin-session';
 import { readForm } from '@/lib/admin-form';
 import { getPrisma } from '@/lib/db';
-import { parseProductInput } from '@/lib/product-input';
+import {
+  parseProductInput,
+  productFieldIssues,
+  type ProductFieldIssues,
+} from '@/lib/product-input';
+import { productAdminRequestQuery, productAdminUrl } from '@/lib/product-admin-navigation';
 
 export const dynamic = 'force-dynamic';
 
-function forbiddenResponse(): Response {
-  return new Response(null, {
-    status: 403,
-    headers: { 'Cache-Control': 'no-store' },
-  });
-}
-
 export async function POST(request: Request): Promise<Response> {
-  if (!validOrigin(request)) return forbiddenResponse();
+  if (!validOrigin(request))
+    return new Response(null, {
+      status: 403,
+      headers: { 'Cache-Control': 'no-store' },
+    });
+  const query = productAdminRequestQuery(request);
+  const json = request.headers.get('accept') === 'application/json';
+  const send = (data: object, status: number) =>
+    Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
+  const failure = (error: string, status = 400, fields?: ProductFieldIssues) =>
+    json
+      ? send({ ok: false, error, ...(fields ? { fields } : {}) }, status)
+      : formResponse(productAdminUrl(query, { error }));
+  const success = (status: 'created' | 'updated' | 'deleted') =>
+    json
+      ? send({ ok: true, status }, status === 'created' ? 201 : 200)
+      : formResponse(productAdminUrl(query, { status }));
 
-  let admin = false;
   try {
-    admin = await isAdmin();
+    if (!(await isAdmin()))
+      return json
+        ? send({ ok: false, error: 'login' }, 401)
+        : formResponse(adminLoginHref('products', 'expired'));
   } catch {
-    return formResponse('/admin?error=unavailable');
+    return failure('unavailable', 503);
   }
-  if (!admin) return formResponse('/admin/login');
-
   const form = await readForm(request);
-  if (!form) return formResponse('/admin?error=invalid');
+  if (!form) return failure('invalid');
 
   const parsed = parseProductInput(form);
-  if (!parsed.ok) return formResponse(`/admin?error=${parsed.error}`);
+  if (!parsed.ok) {
+    const fields = ['create', 'update'].includes(form.get('intent') ?? '')
+      ? productFieldIssues(form)
+      : undefined;
+    return failure(parsed.error, 400, fields);
+  }
 
   try {
     const product = getPrisma().product;
-
-    if (parsed.value.intent === 'create') {
+    const value = parsed.value;
+    if (value.intent === 'create') {
       await product.create({
-        data: {
-          name: parsed.value.name,
-          description: parsed.value.description ?? '',
-          priceCents: parsed.value.priceCents,
-        },
+        data: { name: value.name, description: value.description, priceCents: value.priceCents },
       });
-      return formResponse('/admin?status=created');
+      return success('created');
     }
-
-    if (parsed.value.intent === 'update') {
+    if (value.intent === 'update') {
       const result = await product.updateMany({
-        where: { id: parsed.value.id },
-        data: {
-          name: parsed.value.name,
-          description: parsed.value.description ?? '',
-          priceCents: parsed.value.priceCents,
-        },
+        where: { id: value.id },
+        data: { name: value.name, description: value.description, priceCents: value.priceCents },
       });
-      return result.count === 1
-        ? formResponse('/admin?status=updated')
-        : formResponse('/admin?error=missing');
+      return result.count === 1 ? success('updated') : failure('missing', 404);
     }
-
-    const result = await product.deleteMany({
-      where: { id: parsed.value.id },
-    });
-    return result.count === 1
-      ? formResponse('/admin?status=deleted')
-      : formResponse('/admin?error=missing');
+    const result = await product.deleteMany({ where: { id: value.id } });
+    return result.count === 1 ? success('deleted') : failure('missing', 404);
   } catch {
-    return formResponse('/admin?error=unavailable');
+    return failure('unavailable', 503);
   }
 }

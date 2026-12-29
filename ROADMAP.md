@@ -16,7 +16,7 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 | 8      | Language-switch and pagination links preserve validated search and page parameters                                                          | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 | 9      | Reproducible documentation plus loopback smoke for discovery, original API and admin regression                                             | **Merged** [#22](https://github.com/moatazsmohamed/fullstack-starter/pull/22), main `d0734355`, CI [52309445911](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52309445911) |
 
-**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). **Updates 28–33 are merged** [#26](https://github.com/moatazsmohamed/fullstack-starter/pull/26), main `b20610b1`, CI [52325518464](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52325518464). Updates 34–37 are candidate in this branch; 38–100 planned.
+**Updates 10–15 are merged** [#23](https://github.com/moatazsmohamed/fullstack-starter/pull/23), main `ae4e1849`, CI [52318125969](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52318125969). **Updates 16–20 are merged** [#24](https://github.com/moatazsmohamed/fullstack-starter/pull/24), main `fadc4225`, CI [52321405083](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52321405083). Update 21 remains partial pending native screen-reader verification; **Updates 22–27 are merged** [#25](https://github.com/moatazsmohamed/fullstack-starter/pull/25), main `305280ce`, CI [52323553016](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52323553016). **Updates 28–33 are merged** [#26](https://github.com/moatazsmohamed/fullstack-starter/pull/26), main `b20610b1`, CI [52325518464](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52325518464). **Updates 34–37 are merged** [#27](https://github.com/moatazsmohamed/fullstack-starter/pull/27), main `c9800bd2`, CI [52344171444](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52344171444). **Updates 38–40 are merged** [#28](https://github.com/moatazsmohamed/fullstack-starter/pull/28), main `3c2d1435`, CI [52386958479](https://github.com/moatazsmohamed/fullstack-starter/actions/runs/52386958479). Updates 41–43 are candidates in this branch; 44–100 planned.
 
 ## Discovery and accessible interaction
 
@@ -51,12 +51,12 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 35. Prove unpublished resources never appear on public list, detail, or API. — **merged** #27.
 36. Add reversible resource archive and restore behavior rather than immediate permanent removal. — **merged** #27.
 37. Document archive versus permanent deletion and test each action. — **merged** #27.
-38. Add category labels with predictable query behavior and a safe default. — candidate; migration proof, fixed bilingual labels, bounded exact query keys.
-39. Add keyboard-accessible category filters on the public catalog. — candidate; native select with GET, search/pagination/locale continuity and keyboard flow.
-40. Add admin category edit validation and duplicate handling. — candidate; fixed vocabulary, exact single field, safe legacy omission, optimistic revision and field feedback.
-41. Add product admin field-specific errors while preserving cents precision.
-42. Add product admin search and stable paginated sort.
-43. Add stale-session handling on admin form submission without losing trust boundaries.
+38. Add category labels with predictable query behavior and a safe default. — **merged** #28.
+39. Add keyboard-accessible category filters on the public catalog. — **merged** #28.
+40. Add admin category edit validation and duplicate handling. — **merged** #28.
+41. Add product admin field-specific errors while preserving cents precision. — candidate; fixed issue codes, accessible field feedback and exact integer cents.
+42. Add product admin search and stable paginated sort. — candidate; bounded literal query, tie-breaker, filter-preserving links and POST.
+43. Add stale-session handling on admin form submission without losing trust boundaries. — candidate; explicit re-login, allowlisted area and no automatic replay.
 44. Add a minimal destructive-action audit log excluding secrets and raw request bodies.
 45. Add audit log retention policy, local prune command and tests with synthetic records.
 

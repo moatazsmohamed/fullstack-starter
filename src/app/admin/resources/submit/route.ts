@@ -1,5 +1,6 @@
 import { isAdmin, validOrigin, formResponse } from '@/lib/admin-auth';
 import { readForm } from '@/lib/admin-form';
+import { adminLoginHref } from '@/lib/admin-session';
 import { getPrisma } from '@/lib/db';
 import { resourceTransitions } from '@/lib/resource-status';
 import {
@@ -20,7 +21,9 @@ export async function POST(request: Request): Promise<Response> {
   const send = (data: object, status: number) =>
     Response.json(data, { status, headers: { 'Cache-Control': 'no-store' } });
   const login = () =>
-    json ? send({ ok: false, error: 'login' }, 401) : formResponse('/admin/login');
+    json
+      ? send({ ok: false, error: 'login' }, 401)
+      : formResponse(adminLoginHref('resources', 'expired'));
   const failure = (error: string, status = 400, fields?: ResourceFieldIssues) =>
     json
       ? send({ ok: false, error, ...(fields ? { fields } : {}) }, status)
@@ -35,7 +38,7 @@ export async function POST(request: Request): Promise<Response> {
   try {
     if (!(await isAdmin())) return login();
   } catch {
-    return login();
+    return failure('unavailable', 503);
   }
   const form = await readForm(request);
   if (!form) return failure('invalid');
