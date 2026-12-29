@@ -57,16 +57,16 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 41. Add product admin field-specific errors while preserving cents precision. — merged #29; fixed issue codes, accessible field feedback and exact integer cents.
 42. Add product admin search and stable paginated sort. — merged #29; bounded literal query, tie-breaker, filter-preserving links and POST.
 43. Add stale-session handling on admin form submission without losing trust boundaries. — merged #29; explicit re-login, allowlisted area and no automatic replay.
-44. Add a minimal destructive-action audit log excluding secrets and raw request bodies. — candidate; transactional delete/archive events.
-45. Add audit log retention policy, local prune command and tests with synthetic records. — candidate; guarded 90-day dry-run/apply.
+44. Add a minimal destructive-action audit log excluding secrets and raw request bodies. — merged #30; transactional delete/archive events.
+45. Add audit log retention policy, local prune command and tests with synthetic records. — merged #30; guarded 90-day dry-run/apply.
 
 ## API, security and data integrity
 
-46. Define a typed resource response contract and add contract tests for old clients. — candidate; explicit wire type and field projection.
-47. Document examples of errors and status codes; align integration assertions. — candidate; actual route status/error tests and HTTP legacy shape.
-48. Provide public resource detail API with bounded lookup and explicit 404.
-49. Add documented optional API discovery parameters without changing legacy defaults.
-50. Add a compatibility regression test with an old API consumer fixture.
+46. Define a typed resource response contract and add contract tests for old clients. — merged #30; explicit wire type and field projection.
+47. Document examples of errors and status codes; align integration assertions. — merged #30; actual route status/error tests and HTTP legacy shape.
+48. Provide public resource detail API with bounded lookup and explicit 404. — candidate; implemented with real HTTP acceptance fixtures.
+49. Add documented optional API discovery parameters without changing legacy defaults. — candidate; implemented with real HTTP acceptance fixtures.
+50. Add a compatibility regression test with an old API consumer fixture. — candidate; implemented with real HTTP acceptance fixtures.
 51. Add explicit no-store policies on authenticated pages and form responses; verify headers.
 52. Add sensitive-page referrer policy and confirm it via real response checks.
 53. Review a minimal CSP against both rendered applications; add a report-only example first.

@@ -496,6 +496,12 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.equal(resource.status, 'draft');
     assert.equal(resource.category, 'general');
     const assertPrivate = async () => {
+      const privateDetail = await get(baseUrl, '/api/resources/' + resourceSlug);
+      assert.equal(privateDetail.status, 404);
+      assert.deepEqual(await privateDetail.json(), { error: 'resource_not_found' });
+      assert.deepEqual(await (await get(baseUrl, '/api/resources?q=' + resourceSlug)).json(), {
+        resources: [],
+      });
       for (const path of ['/?q=', '/en?q=']) {
         const html = await (await get(baseUrl, path + encodeURIComponent(resourceSlug))).text();
         assert.ok(!html.includes('<code') || !html.includes('>' + resourceSlug + '</code>'));
@@ -549,6 +555,11 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
         (item) => item.slug === resourceSlug && item.title === resourceTitle,
       ),
     );
+    const publicDetail = await get(baseUrl, '/api/resources/' + resourceSlug);
+    assert.equal(publicDetail.status, 200);
+    assert.deepEqual(await publicDetail.json(), {
+      resource: publicApi.resources.find((item) => item.slug === resourceSlug),
+    });
     const fallbackDetail = await get(baseUrl, '/en/resources/' + resourceSlug);
     assert.equal(fallbackDetail.status, 200);
     const fallbackHtml = await fallbackDetail.text();
@@ -840,6 +851,9 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
     assert.ok(
       !(await (await get(baseUrl, '/sitemap.xml')).text()).includes('/resources/' + resourceSlug),
     );
+    const deletedDetail = await get(baseUrl, '/api/resources/' + resourceSlug);
+    assert.equal(deletedDetail.status, 404);
+    assert.deepEqual(await deletedDetail.json(), { error: 'resource_not_found' });
     const deletedPublic = await (await get(baseUrl, '/api/resources?limit=12')).json();
     assert.ok(!deletedPublic.resources.some((item) => item.slug === resourceSlug));
 
@@ -862,6 +876,27 @@ export async function runAdminFlow({ baseUrl, adminPassword }) {
       );
       assert.equal(result(response, 'status'), 'created');
     }
+    const apiPage1 = await (
+      await get(baseUrl, '/api/resources?q=' + prefix + '&category=guides&limit=3')
+    ).json();
+    const apiPage2 = await (
+      await get(baseUrl, '/api/resources?q=' + prefix + '&category=guides&limit=3&page=2')
+    ).json();
+    const apiPage3 = await (
+      await get(baseUrl, '/api/resources?q=' + prefix + '&category=guides&limit=3&page=3')
+    ).json();
+    assert.deepEqual(
+      [...apiPage1.resources, ...apiPage2.resources, ...apiPage3.resources].map(
+        (item) => item.slug,
+      ),
+      discoverySlugs,
+    );
+    assert.deepEqual(
+      await (
+        await get(baseUrl, '/api/resources?q=' + prefix + '&category=guides&page=1000')
+      ).json(),
+      { resources: [] },
+    );
     const discoveryPage1 = await (
       await get(baseUrl, '/en?q=' + prefix + '&category=guides')
     ).text();

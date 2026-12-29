@@ -231,6 +231,7 @@ export async function PublicResourcePage({
         <h2>{labels.developerHeading}</h2>
         <p>{labels.developerIntro}</p>
         <div className={styles.links}>
+          {/* eslint-disable-next-line @next/next/no-html-link-for-pages -- Raw JSON endpoint, not a client-routed page. */}
           <a href="/api/resources">{labels.api}</a>
           <a href="https://github.com/moatazsmohamed/fullstack-starter">{labels.source}</a>
           <Link href="/admin" prefetch={false}>
