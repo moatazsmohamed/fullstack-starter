@@ -32,7 +32,7 @@ export async function pruneAudit(
   validateAuditPruneTarget(connectionString, nodeEnv);
   const pool = new pg.Pool({ connectionString, max: 1 });
   try {
-    const predicate = '"occurredAt" < CURRENT_TIMESTAMP - ($1 * INTERVAL \'1 day\')';
+    const predicate = '"occurredAt" < CURRENT_TIMESTAMP - ($1::integer * INTERVAL \'1 day\')';
     if (apply) {
       const result = await pool.query('DELETE FROM "AdminAudit" WHERE ' + predicate, [
         RETENTION_DAYS,

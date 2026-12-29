@@ -21,7 +21,7 @@ try {
     0,
   );
   await pool.query(
-    'INSERT INTO "AdminAudit" ("id", "action", "targetId", "occurredAt") VALUES ($1, \'product_deleted\', $1, CURRENT_TIMESTAMP - INTERVAL \'91 days\'), ($2, \'resource_archived\', $2, CURRENT_TIMESTAMP - INTERVAL \'89 days\')',
+    'INSERT INTO "AdminAudit" ("id", "action", "targetId", "occurredAt") VALUES ($1::text, \'product_deleted\', $1::text, CURRENT_TIMESTAMP - INTERVAL \'91 days\'), ($2::text, \'resource_archived\', $2::text, CURRENT_TIMESTAMP - INTERVAL \'89 days\')',
     [old, recent],
   );
   const records = async () =>
