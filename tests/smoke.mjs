@@ -6,7 +6,11 @@ import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { runAdminFlow } from './admin-flow.mjs';
 import { runLegacyResourceClient } from './legacy-resource-client.mjs';
-import { assertAdminHeaders, assertReportOnlyCsp } from './security-headers.mjs';
+import {
+  assertAdminHeaders,
+  assertReportOnlyCsp,
+  assertSupportedSecurityHeaders,
+} from './security-headers.mjs';
 
 const HOST = process.env.SMOKE_HOST;
 if (!HOST) throw new Error('Set SMOKE_HOST to a loopback address for the smoke test.');
@@ -187,7 +191,10 @@ async function main() {
     assert.ok(sitemapXml.includes(baseUrl + '/en/resources/quick-start-guide'));
     assert.ok(!sitemapXml.includes('/admin'));
     assert.ok(!sitemapXml.includes('?q='));
-    assert.equal((await fetch(baseUrl + '/icon-ar.svg')).status, 200);
+    const icon = await fetch(baseUrl + '/icon-ar.svg');
+    assert.equal(icon.status, 200);
+    assertSupportedSecurityHeaders(icon, 'public SVG');
+    assert.match(icon.headers.get('content-type'), /image\/svg\+xml/);
     assert.equal((await fetch(baseUrl + '/icon-en.svg')).status, 200);
 
     const apiPayload = await readJson(`${baseUrl}/api/resources`);
@@ -211,6 +218,7 @@ async function main() {
       assert.deepEqual(Object.keys(resource).sort(), ['description', 'slug', 'title']);
     const one = await fetch(baseUrl + '/api/resources?limit=1');
     assert.equal(one.status, 200);
+    assertSupportedSecurityHeaders(one, 'public list API');
     assert.match(one.headers.get('content-type'), /application\/json/);
     assert.deepEqual(await one.json(), { resources: apiPayload.resources.slice(0, 1) });
     assert.deepEqual(await readJson(baseUrl + '/api/resources?limit=invalid'), apiPayload);

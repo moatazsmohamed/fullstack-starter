@@ -24,7 +24,9 @@
     "db:studio": "prisma studio",
     "setup": "npm run db:generate && npm run db:deploy && npm run db:seed",
     "test:a11y": "node tests/smoke.mjs --a11y",
-    "audit:prune": "node scripts/audit-prune.mjs"
+    "audit:prune": "node scripts/audit-prune.mjs",
+    "env:check": "node --import tsx scripts/check-environment.ts",
+    "test:missing-db": "node tests/missing-db.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

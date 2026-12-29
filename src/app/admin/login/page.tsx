@@ -28,6 +28,8 @@ const errorMessages = {
   invalid: 'كلمة المرور غير صحيحة. حاول مرة أخرى.',
   limited: 'تم تجاوز عدد المحاولات المسموح به. انتظر قليلًا ثم حاول مرة أخرى.',
   unavailable: 'تسجيل الدخول غير متاح مؤقتًا. حاول مرة أخرى بعد قليل.',
+  'logout-unavailable':
+    'تم مسح الجلسة من هذا المتصفح، لكن تعذّر إلغاؤها على الخادم. تواصل مع المسؤول.',
 } as const;
 
 export default async function AdminLoginPage({ searchParams }: { searchParams: SearchParams }) {

@@ -44,12 +44,14 @@ jobs:
         run: npm run db:seed
       - run: npm run format:check
       - run: npm run lint
+      - run: npm run env:check
       - run: npm run typecheck
       - run: npm test
       - run: npm run build
       - run: npm run test:smoke
         env:
           RUN_ADMIN_SMOKE: '1'
+      - run: npm run test:missing-db
       - run: node tests/audit-prune-flow.mjs
       - name: Remove temporary test database
         if: always()

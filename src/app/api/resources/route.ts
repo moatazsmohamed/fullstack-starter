@@ -16,6 +16,9 @@ export async function GET(request: Request) {
     );
     return NextResponse.json(resourceListResponse(resources));
   } catch {
-    return NextResponse.json(RESOURCE_LIST_UNAVAILABLE, { status: 503 });
+    return NextResponse.json(RESOURCE_LIST_UNAVAILABLE, {
+      status: 503,
+      headers: { 'Cache-Control': 'no-store' },
+    });
   }
 }
