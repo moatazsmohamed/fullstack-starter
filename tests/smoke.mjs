@@ -5,6 +5,7 @@ import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
 import { runAdminFlow } from './admin-flow.mjs';
+import { runLegacyResourceClient } from './legacy-resource-client.mjs';
 
 const HOST = process.env.SMOKE_HOST;
 if (!HOST) throw new Error('Set SMOKE_HOST to a loopback address for the smoke test.');
@@ -211,6 +212,34 @@ async function main() {
     assert.match(one.headers.get('content-type'), /application\/json/);
     assert.deepEqual(await one.json(), { resources: apiPayload.resources.slice(0, 1) });
     assert.deepEqual(await readJson(baseUrl + '/api/resources?limit=invalid'), apiPayload);
+
+    await runLegacyResourceClient(baseUrl, apiPayload.resources);
+    const detail = await fetch(baseUrl + '/api/resources/quick-start-guide');
+    assert.equal(detail.status, 200);
+    assert.equal(detail.headers.get('cache-control'), 'no-store');
+    assert.deepEqual(await detail.json(), {
+      resource: apiPayload.resources.find((row) => row.slug === 'quick-start-guide'),
+    });
+    for (const slug of ['unmatched-smoke-resource', 'INVALID', 'a'.repeat(81)]) {
+      const missing = await fetch(baseUrl + '/api/resources/' + slug);
+      assert.equal(missing.status, 404);
+      assert.deepEqual(await missing.json(), { error: 'resource_not_found' });
+    }
+    assert.deepEqual(
+      await readJson(baseUrl + '/api/resources?q=quick-start-guide&category=guides'),
+      {
+        resources: apiPayload.resources.filter((row) => row.slug === 'quick-start-guide'),
+      },
+    );
+    assert.deepEqual(
+      await readJson(baseUrl + '/api/resources?q=quick-start-guide&category=backend'),
+      { resources: [] },
+    );
+    assert.deepEqual(await readJson(baseUrl + '/api/resources?q=%25'), { resources: [] });
+    assert.deepEqual(await readJson(baseUrl + '/api/resources?q=one&q=two'), apiPayload);
+    assert.deepEqual(await readJson(baseUrl + '/api/resources?page=2&limit=1'), {
+      resources: apiPayload.resources.slice(1, 2),
+    });
 
     const title = apiPayload.resources.find((resource) => resource.title.trim())?.title.trim();
     assert.ok(title, 'the resources API should contain at least one non-empty title');

@@ -1,3 +1,5 @@
+import { parseDiscoveryParams, type DiscoveryParams } from './discovery';
+
 export const RESOURCE_LIST_DEFAULT_LIMIT = 6;
 export const RESOURCE_LIST_MAX_LIMIT = 12;
 
@@ -16,4 +18,13 @@ export function parseResourceLimit(value: string | null | undefined): number {
   }
 
   return Math.min(parsed, RESOURCE_LIST_MAX_LIMIT);
+}
+
+/** Optional API discovery parameters: duplicates are ignored; legacy limit is unchanged. */
+export function parseResourceApiDiscovery(params: URLSearchParams): DiscoveryParams {
+  const read = (key: string) => {
+    const values = params.getAll(key);
+    return values.length === 1 ? values[0] : undefined;
+  };
+  return parseDiscoveryParams({ q: read('q'), category: read('category'), page: read('page') });
 }

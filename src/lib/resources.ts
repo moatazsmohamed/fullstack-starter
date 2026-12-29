@@ -27,13 +27,30 @@ export class ResourceStoreUnavailableError extends Error {
   }
 }
 
-export async function listResources(limitValue?: string | null): Promise<ResourceSummary[]> {
+export async function listResources(
+  limitValue?: string | null,
+  { q, page, category }: DiscoveryParams = { q: '', page: 1 },
+): Promise<ResourceSummary[]> {
   const limit = parseResourceLimit(limitValue);
 
+  const escaped = escapeSearch(q);
   try {
     const resources = await getPrisma().resource.findMany({
-      where: publicResourceWhere,
+      where: {
+        ...publicResourceWhere,
+        ...(category ? { category } : {}),
+        ...(q
+          ? {
+              OR: [
+                { title: { contains: escaped, mode: 'insensitive' } },
+                { description: { contains: escaped, mode: 'insensitive' } },
+                { slug: { contains: escaped, mode: 'insensitive' } },
+              ],
+            }
+          : {}),
+      },
       orderBy: [{ title: 'asc' }, { slug: 'asc' }],
+      skip: (page - 1) * limit,
       take: limit,
       select: {
         slug: true,
