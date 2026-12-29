@@ -1,6 +1,16 @@
 import assert from 'node:assert/strict';
 
+export function assertSupportedSecurityHeaders(response, label) {
+  assert.equal(
+    response.headers.get('x-content-type-options'),
+    'nosniff',
+    `${label}: MIME sniffing`,
+  );
+  assert.equal(response.headers.get('x-frame-options'), 'DENY', `${label}: disallow framing`);
+}
+
 export function assertReportOnlyCsp(response, label) {
+  assertSupportedSecurityHeaders(response, label);
   assert.equal(
     response.headers.get('content-security-policy'),
     null,

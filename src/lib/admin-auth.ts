@@ -1,6 +1,7 @@
 import { createHash, createHmac, randomBytes, timingSafeEqual } from 'node:crypto';
 import { cookies } from 'next/headers';
 import { getPrisma } from './db';
+import { adminOrigin, validAdminPassword } from './environment';
 
 const SESSION_SECONDS = 60 * 60 * 8;
 const WINDOW_MINUTES = 10;
@@ -9,26 +10,15 @@ const tokenPattern = /^[0-9a-f]{64}$/;
 
 function settings() {
   const password = process.env.ADMIN_PASSWORD;
-  const origin = process.env.ADMIN_ORIGIN;
-  if (!password || password.length < 16 || password.length > 1024 || !origin) return null;
-  try {
-    const url = new URL(origin);
-    const local = ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname);
-    if (
-      url.origin !== origin ||
-      !(url.protocol === 'https:' || (local && url.protocol === 'http:'))
-    )
-      return null;
-    const secure = url.protocol === 'https:';
-    return {
-      password,
-      origin,
-      secure,
-      cookie: secure ? '__Host-product-admin' : 'product-admin-local',
-    };
-  } catch {
-    return null;
-  }
+  const origin = adminOrigin(process.env.ADMIN_ORIGIN);
+  if (!validAdminPassword(password) || !origin) return null;
+  const secure = origin.startsWith('https:');
+  return {
+    password,
+    origin,
+    secure,
+    cookie: secure ? '__Host-product-admin' : 'product-admin-local',
+  };
 }
 
 export const adminConfigured = () => settings() !== null;
@@ -101,16 +91,21 @@ export async function signOut(): Promise<void> {
   if (!config) return;
   const jar = await cookies();
   const token = jar.get(config.cookie)?.value;
-  if (token && tokenPattern.test(token)) {
-    await getPrisma().adminSession.deleteMany({
-      where: { digest: tokenDigest(token, config.password) },
+  // Always drop the browser cookie, even when server-side revocation fails.
+  // Propagate failure so the caller does not falsely report completed revocation.
+  try {
+    if (token && tokenPattern.test(token)) {
+      await getPrisma().adminSession.deleteMany({
+        where: { digest: tokenDigest(token, config.password) },
+      });
+    }
+  } finally {
+    jar.set(config.cookie, '', {
+      path: '/',
+      httpOnly: true,
+      sameSite: 'strict',
+      secure: config.secure,
+      maxAge: 0,
     });
   }
-  jar.set(config.cookie, '', {
-    path: '/',
-    httpOnly: true,
-    sameSite: 'strict',
-    secure: config.secure,
-    maxAge: 0,
-  });
 }

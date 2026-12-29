@@ -64,6 +64,24 @@ export async function runSecurityBrowserFlow(baseUrl, adminPassword) {
       );
       await checkPolicy(path);
     }
+    // DENY blocks even an otherwise permitted same-origin frame. Use the real
+    // loopback page so Chromium does not reject a synthetic public origin at
+    // its unrelated private-network-access boundary before evaluating headers.
+    await page.goto(baseUrl + '/');
+    const frameDenied = page.waitForEvent('console', {
+      predicate: (event) => /X-Frame-Options.*deny/i.test(event.text()),
+    });
+    const frameResponse = page.waitForResponse(
+      (response) => response.url() === baseUrl + '/admin/login',
+    );
+    await page.evaluate((url) => {
+      const frame = document.createElement('iframe');
+      frame.title = 'Unauthorized frame';
+      frame.src = url;
+      document.body.append(frame);
+    }, baseUrl + '/admin/login');
+    assert.equal((await (await frameResponse).allHeaders())['x-frame-options'], 'DENY');
+    await frameDenied;
     await page.goto(baseUrl + '/admin/login?area=products&probe=synthetic');
     await checkPolicy('login');
     const nativePost = page.waitForRequest(
@@ -107,7 +125,7 @@ export async function runSecurityBrowserFlow(baseUrl, adminPassword) {
       page.getByRole('button', { name: 'تسجيل الخروج', exact: true }).click(),
     ]);
     console.log(
-      '[security] Chromium: both locale hydration paths, admin pages, native same-origin login/logout and intercepted cross-origin referrer checked.',
+      '[security] Chromium: both locale hydration paths, admin pages, native same-origin login/logout and intercepted cross-origin referrer and denied framing checked.',
     );
     await context.close();
   } finally {
