@@ -143,10 +143,16 @@ async function main() {
   assertLoopbackSmokeHost();
   const runAdminSmoke = process.env.RUN_ADMIN_SMOKE === '1';
   const runA11y = process.argv.includes('--a11y');
+  const runInputSecurity = process.argv.includes('--input-security');
+  if (runInputSecurity && !runAdminSmoke)
+    throw new Error('Input security regression requires RUN_ADMIN_SMOKE=1.');
   if (runAdminSmoke || runA11y) assertLoopbackDatabase();
 
   const port = await findAvailablePort();
   const baseUrl = serviceBaseUrl(port);
+  const inputSecurity = runInputSecurity ? await import('./input-security.mjs') : null;
+  // Validate the dedicated database name before launching the app or any prior writes.
+  if (inputSecurity) inputSecurity.inputSecurityDatabase(baseUrl);
   const adminPassword = randomBytes(32).toString('base64url');
   const childEnv = { ...process.env };
   childEnv.PUBLIC_SITE_URL = baseUrl;
@@ -344,6 +350,8 @@ async function main() {
       const { verifyTranslationMigration } = await import('./translation-migration.mjs');
       await verifyTranslationMigration();
     }
+
+    if (inputSecurity) await inputSecurity.runInputSecurityFlow(baseUrl, adminPassword);
 
     if (runA11y) {
       const { runAccessibilityFlow } = await import('./accessibility-flow.mjs');

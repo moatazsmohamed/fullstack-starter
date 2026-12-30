@@ -1,3 +1,4 @@
+import { hasInputControl } from './input-text';
 import type { ResourceStatusAction } from './resource-status';
 import { isResourceCategory, type ResourceCategory } from './resource-category';
 
@@ -31,13 +32,6 @@ export type ResourceInput =
   | { intent: ResourceStatusAction; id: string; revision?: number };
 export type ResourceInputResult =
   { ok: true; value: ResourceInput } | { ok: false; error: 'invalid' | 'confirm' | 'missing' };
-
-function hasControl(value: string, multiline = false) {
-  return Array.from(value).some((char) => {
-    const code = char.charCodeAt(0);
-    return (code < 32 && !(multiline && [9, 10, 13].includes(code))) || code === 127;
-  });
-}
 
 export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   // Reject ambiguous or unexpected fields rather than selecting an arbitrary value.
@@ -80,7 +74,7 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   const id = form.get('id') ?? '';
   if (intent !== 'create') {
     if (!id) return { ok: false, error: 'missing' };
-    if (!/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) {
+    if (hasInputControl(id) || !/^[A-Za-z0-9][A-Za-z0-9_-]{0,127}$/.test(id)) {
       return { ok: false, error: 'invalid' };
     }
   }
@@ -88,7 +82,10 @@ export function parseResourceInput(form: URLSearchParams): ResourceInputResult {
   const revision = revisionText === null ? undefined : Number(revisionText);
   if (
     revisionText !== null &&
-    (!/^\d{1,10}$/.test(revisionText) || !Number.isSafeInteger(revision) || revision! > 2147483646)
+    (hasInputControl(revisionText) ||
+      !/^\d{1,10}$/.test(revisionText) ||
+      !Number.isSafeInteger(revision) ||
+      revision! > 2147483646)
   ) {
     return { ok: false, error: 'invalid' };
   }
@@ -143,16 +140,17 @@ export function resourceFieldIssues(form: URLSearchParams): ResourceFieldIssues 
   const slug = form.get('slug')?.trim() ?? '';
   const title = form.get('title')?.trim() ?? '';
   const description = form.get('description')?.trim() ?? '';
-  if (!slug) issues.slug = 'required';
+  if (hasInputControl(form.get('slug') ?? '')) issues.slug = 'format';
+  else if (!slug) issues.slug = 'required';
   else if (slug.length > RESOURCE_SLUG_MAX) issues.slug = 'length';
   else if (!/^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)) issues.slug = 'format';
   for (const [field, value, max, multiline] of [
     ['title', title, RESOURCE_TITLE_MAX, false],
     ['description', description, RESOURCE_DESCRIPTION_MAX, true],
   ] as const) {
-    if (!value) issues[field] = 'required';
+    if (hasInputControl(form.get(field) ?? '', multiline)) issues[field] = 'format';
+    else if (!value) issues[field] = 'required';
     else if (value.length > max) issues[field] = 'length';
-    else if (hasControl(value, multiline)) issues[field] = 'format';
   }
   if (form.has('titleEn') || form.has('descriptionEn')) {
     const enTitle = form.get('titleEn')?.trim() ?? '';
@@ -165,10 +163,10 @@ export function resourceFieldIssues(form: URLSearchParams): ResourceFieldIssues 
       issues.titleEn = 'pair';
       issues.descriptionEn = 'pair';
     } else {
-      if (enTitle.length > RESOURCE_TITLE_MAX) issues.titleEn = 'length';
-      else if (hasControl(enTitle)) issues.titleEn = 'format';
-      if (enDescription.length > RESOURCE_DESCRIPTION_MAX) issues.descriptionEn = 'length';
-      else if (hasControl(enDescription, true)) issues.descriptionEn = 'format';
+      if (hasInputControl(form.get('titleEn') ?? '')) issues.titleEn = 'format';
+      else if (enTitle.length > RESOURCE_TITLE_MAX) issues.titleEn = 'length';
+      if (hasInputControl(form.get('descriptionEn') ?? '', true)) issues.descriptionEn = 'format';
+      else if (enDescription.length > RESOURCE_DESCRIPTION_MAX) issues.descriptionEn = 'length';
     }
   }
   return issues;

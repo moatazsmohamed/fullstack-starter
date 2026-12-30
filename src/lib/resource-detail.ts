@@ -1,8 +1,13 @@
+import { hasInputControl } from './input-text';
 import { localeInfo, type Locale } from './localization';
 import { RESOURCE_SLUG_MAX } from './resource-input';
 
 export function isResourceSlug(slug: string): boolean {
-  return slug.length <= RESOURCE_SLUG_MAX && /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug);
+  return (
+    !hasInputControl(slug) &&
+    slug.length <= RESOURCE_SLUG_MAX &&
+    /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(slug)
+  );
 }
 
 export function resourceDetailHref(locale: Locale, slug: string): string {
