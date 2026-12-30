@@ -32,18 +32,14 @@ const resources = [
 ];
 
 async function main() {
-  for (const resource of resources) {
-    await prisma.resource.upsert({
-      where: { slug: resource.slug },
-      create: resource,
-      update: {
-        title: resource.title,
-        description: resource.description,
-      },
-    });
-  }
-
-  console.log(`Seeded ${resources.length} resources.`);
+  // Seeding supplies missing examples, not an editor or a reset. In particular,
+  // an edited, archived or user-created resource with a sample slug is owned by
+  // the application, so a rerun must leave every existing field untouched.
+  const { count } = await prisma.resource.createMany({
+    data: resources,
+    skipDuplicates: true,
+  });
+  console.log(`Added ${count} missing example resources.`);
 }
 
 main()

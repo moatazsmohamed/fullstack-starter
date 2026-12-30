@@ -184,7 +184,7 @@ Migration `0005_resource_publication` defaults existing records to `published` t
 
 ### Resource categories
 
-The public catalog supports one fixed category at a time (general, guides, frontend, backend), independently of text search. Categories have Arabic and English labels; malformed or repeated category query keys fall back to all categories. Existing resources retain their content, status and revision and default to General after the additive migration. Fresh seed entries have example categories; repeated seeds do not overwrite an administrator’s choice. Category changes in the admin editor use the same authenticated, origin-checked, revision-guarded route as other fields. Legacy edits that omit the category leave it unchanged; duplicate or unknown category inputs fail validation. The public resource JSON response is unchanged.
+The public catalog supports one fixed category at a time (general, guides, frontend, backend), independently of text search. Categories have Arabic and English labels; malformed or repeated category query keys fall back to all categories. Existing resources retain their content, status and revision and default to General after the additive migration. Fresh seed entries have example categories. Repeated example seeds insert only missing slugs; all existing fields and unrelated resources/products remain untouched. Category changes in the admin editor use the same authenticated, origin-checked, revision-guarded route as other fields. Legacy edits that omit the category leave it unchanged; duplicate or unknown category inputs fail validation. The public resource JSON response is unchanged.
 
 ### Product administration and reauthentication
 
