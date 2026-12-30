@@ -33,7 +33,10 @@
     "db:index-review": "node scripts/index-review.mjs",
     "db:fixture-backup": "node --import tsx scripts/content-backup.ts",
     "test:fixture-backup": "node --import tsx tests/content-backup-flow.ts",
-    "test:migration-recovery": "node tests/migration-recovery.mjs"
+    "test:migration-recovery": "node tests/migration-recovery.mjs",
+    "db:dev-reset": "node scripts/dev-reset.mjs",
+    "toolchain:check": "node scripts/toolchain-check.mjs",
+    "test:dev-reset": "node tests/dev-reset-flow.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",
