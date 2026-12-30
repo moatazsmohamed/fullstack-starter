@@ -58,6 +58,7 @@ jobs:
       - run: npm run test:missing-db
       - run: node tests/audit-prune-flow.mjs
       - run: npm run db:index-review
+      - run: npm run test:fixture-backup
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes

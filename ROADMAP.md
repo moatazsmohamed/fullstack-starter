@@ -79,12 +79,12 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 60. Add form content-type, malformed encoding and oversized-body integration regression tests. — merged #35; strict UTF-8 component decoding, native/enhanced forms, declared and chunked 48 KiB overflow, denied malformed login without attempt consumption.
 61. Expand input tests for mixed-script Unicode, control characters, slug length and case. — merged #35; mixed-script positive/negative bounds, control errors before writes, 80-character slug and 128-character ID, search without half-surrogate.
 62. Test escaped database query wildcard behavior and untrusted HTML output. — merged #35; disposable PostgreSQL literal percent, underscore and backslash positives and decoys, API and real AR/EN Chromium catalog/detail/admin, inert HTML-looking text.
-63. Add dependency audit reporting to CI; do not silence findings with blanket overrides. — candidate; all-severity package summary, registry failures distinct from findings, no dependency upgrades.
-64. Add a repeatable secret-scanning check with a safe fixture. — candidate; local tracked-file signature scan with generated fixture tests and redacted diagnostics, not history scanning.
-65. Review database indexes using synthetic query plans and add only demonstrably helpful indexes. — review candidate; temporary migrated-schema copies and synthetic plans with candidate indexes rolled back; permanent changes require separate migration approval.
-66. Add fixture-based data backup/export of public content with a documented schema.
-67. Add validated local-only import dry-run; report proposed inserts/updates without executing.
-68. Add transactional import of validated fixture and rollback on error.
+63. Add dependency audit reporting to CI; do not silence findings with blanket overrides. — merged #36; all-severity package summary, registry failures distinct from findings, no dependency upgrades.
+64. Add a repeatable secret-scanning check with a safe fixture. — merged #36; local tracked-file signature scan with generated fixture tests and redacted diagnostics, not history scanning.
+65. Review database indexes using synthetic query plans and add only demonstrably helpful indexes. — partial; disposable index review merged #36; independently tested compact index draft #37 is not merged or applied; permanent changes require separate migration approval.
+66. Add fixture-based data backup/export of public content with a documented schema. — candidate; fixture-only public resource projection and versioned bounded schema.
+67. Add validated local-only import dry-run; report proposed inserts/updates without executing. — candidate; read-only preview with insert/update/unchanged counts.
+68. Add transactional import of validated fixture and rollback on error. — candidate; serializable transaction, hidden-resource conflicts fail closed, synthetic roundtrip and rollback.
 69. Verify migration and rollback guidance with a disposable database, preserving old records.
 70. Document recovery from a failed migration without deleting production data.
 
