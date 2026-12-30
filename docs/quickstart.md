@@ -1,0 +1,37 @@
+# Newcomer quickstart | تشغيل نسخة تجريبية محلية
+
+Start in a fresh clone of your own Starter repository. You need Node.js 22.12+ (within major 22), npm, Docker with Compose v2 and OpenSSL. This exercise uses only synthetic examples, a new disposable PostgreSQL volume and numeric loopback. Never run against a real app's database, a tunnel or an existing Compose project's volume.
+
+In a Bash terminal from the repo root, generate a unique Compose project and database name. Choose an unused local port if 55432 is occupied. Do not copy any credentials from an existing .env file. The exported values take precedence and remain available for the smoke command in this same terminal.
+
+```bash
+export COMPOSE_PROJECT_NAME="starter-quickstart-$(openssl rand -hex 6)"
+export POSTGRES_USER=app
+export POSTGRES_DB="starter_audit_disposable_$(openssl rand -hex 6)"
+export POSTGRES_HOST=127.0.0.1
+export POSTGRES_PORT=55432
+export POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+export DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}"
+export SMOKE_HOST=127.0.0.1
+export ADMIN_PASSWORD= ADMIN_ORIGIN= PUBLIC_SITE_URL=
+export NEXT_TELEMETRY_DISABLED=1
+
+docker compose up -d --wait db
+npm ci
+npm run setup
+npm run env:check
+npm run build
+npm run test:smoke
+```
+
+The public smoke starts the production build on an available local port and exercises the Arabic/English pages and public API with the seed examples. It closes the server afterward. CI uses the same Compose/lockfile/setup/build/public-smoke sequence, then runs additional security, browser accessibility and migration checks on its isolated database. A successful smoke proves this local sample runs, not that any production host is reachable.
+
+To explore manually after the automated proof:
+
+```bash
+npm run start -- --hostname 127.0.0.1 --port 3000
+```
+
+Open <http://127.0.0.1:3000/> and <http://127.0.0.1:3000/en>. Arabic is RTL; English is LTR. Visit <http://127.0.0.1:3000/api/resources> to inspect the original slug/title/description JSON contract. The admin is disabled by the empty optional credentials; see the README if you want to configure a separate development admin. Use `npm run dev -- --hostname 127.0.0.1` instead of the built server when editing.
+
+لو ظهرت مشكلة في قاعدة البيانات، تأكد إن Docker شغّال وإن المنفذ مش مستخدم. افتح نفس الطرفية لتحتفظ بمتغيرات الاتصال، ثم نفّذ `npm run env:check`. الأمر يفحص الإعدادات فقط؛ نجاحه لا يضمن الوصول للقاعدة. بعد انتهاء التجربة اضغط Ctrl+C لإيقاف السيرفر، ونفّذ `docker compose stop db` في نفس الطرفية. بيانات التجربة تبقى في وحدة التخزين المنفصلة؛ لا تحذف أي وحدة تخزين موجودة. راجع [دليل استعادة الترحيلات](migration-recovery.md) قبل التعامل مع فشل ترحيل.
