@@ -1,3 +1,5 @@
+import { hasInputControl } from './input-text';
+
 export const PRODUCT_NAME_MAX_LENGTH = 120;
 export const PRODUCT_DESCRIPTION_MAX_LENGTH = 2000;
 export const PRODUCT_ID_MAX_LENGTH = 128;
@@ -55,6 +57,8 @@ export function productFieldIssues(source: ProductInputSource): ProductFieldIssu
     const value = typeof raw === 'string' ? raw.trim() : '';
     if (duplicate(source, field)) issues[field] = 'duplicate';
     else if (raw != null && typeof raw !== 'string') issues[field] = 'format';
+    else if (typeof raw === 'string' && hasInputControl(raw, field === 'description'))
+      issues[field] = 'format';
     else if (field !== 'description' && !value) issues[field] = 'required';
     else if (field === 'name' && value.length > PRODUCT_NAME_MAX_LENGTH) issues[field] = 'length';
     else if (field === 'description' && value.length > PRODUCT_DESCRIPTION_MAX_LENGTH)
@@ -138,7 +142,7 @@ function normalizeDigits(value: string): string {
  * Values may have zero, one, or two decimal places and are returned in cents.
  */
 export function parsePriceCents(value: string | null | undefined): number | null {
-  if (typeof value !== 'string') return null;
+  if (typeof value !== 'string' || hasInputControl(value)) return null;
 
   const normalized = normalizeDigits(value.trim());
   const match = /^(\d+)(?:\.(\d{1,2}))?$/.exec(normalized);
@@ -159,6 +163,7 @@ function parseId(value: string | undefined, required: boolean): string | undefin
 
   const id = value.trim();
   if (
+    hasInputControl(value) ||
     id.length === 0 ||
     id.length > PRODUCT_ID_MAX_LENGTH ||
     !/^[A-Za-z0-9][A-Za-z0-9_-]*$/.test(id)

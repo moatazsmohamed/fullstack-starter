@@ -1,3 +1,4 @@
+import { isInputControl, truncateInput } from './input-text';
 import type { Locale } from './localization';
 import { localeInfo } from './localization';
 import { isResourceCategory, type ResourceCategory } from './resource-category';
@@ -11,15 +12,13 @@ export type SearchParams = Record<string, string | string[] | undefined>;
 export function parseDiscoveryParams(params: SearchParams): DiscoveryParams {
   const q =
     typeof params.q === 'string'
-      ? Array.from(params.q)
-          .filter((char) => {
-            const code = char.charCodeAt(0);
-            return code >= 32 && code !== 127;
-          })
-          .join('')
-          .trim()
-          .slice(0, DISCOVERY_QUERY_MAX)
-          .trim()
+      ? truncateInput(
+          Array.from(params.q)
+            .filter((char) => !isInputControl(char))
+            .join('')
+            .trim(),
+          DISCOVERY_QUERY_MAX,
+        ).trim()
       : '';
   const rawPage = typeof params.page === 'string' ? params.page : '';
   const page = /^\d{1,9}$/.test(rawPage)
