@@ -17,13 +17,16 @@ jobs:
       NEXT_TELEMETRY_DISABLED: '1'
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        id: checkout
         with:
           persist-credentials: false
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        id: node
         with:
           node-version-file: .nvmrc
           cache: npm
       - name: Assert clean supported Node checkout
+        id: clean_checkout
         shell: bash
         run: |
           set -euo pipefail
@@ -36,6 +39,7 @@ jobs:
           node --version
           echo "Clean checkout: no generated client, build, installed dependencies or local environment file."
       - name: Prepare disposable database environment
+        id: database_env
         shell: bash
         run: |
           set -euo pipefail
@@ -49,37 +53,107 @@ jobs:
             printf '%s=%s\n' "$key" "${!key}" >> "$GITHUB_ENV"
           done
       - name: Start PostgreSQL
+        id: database_start
         run: docker compose up -d --wait db
       - run: npm ci
+        id: install
       - name: Verify lockfile was not changed by clean install
+        id: lockfile
         run: git diff --exit-code -- package.json package-lock.json
       - run: npm run audit:dependencies
+        id: dependency_audit
       - run: npm run scan:secrets
+        id: secret_scan
       - run: npm run setup
+        id: setup
       - run: npm run format:check
+        id: format
       - run: npm run lint
+        id: lint
       - run: npm run env:check
+        id: environment
       - run: npm run typecheck
+        id: typecheck
       - run: npm test
+        id: unit
       - run: npm run build
+        id: build
       - name: Newcomer public smoke
+        id: public_smoke
         run: npm run test:smoke
       - run: npm run test:auth-security
+        id: auth_security
       - run: npx playwright install --with-deps chromium
+        id: browser_install
+      - name: Isolated local browser smoke
+        id: browser_smoke
+        run: npm run test:browser
       - name: Seed preservation and catalog fixture regression
+        id: catalog_fixtures
         run: node tests/catalog-fixtures.mjs
         env:
           STARTER_FIXTURE_TEST: '1'
       - run: npm run test:a11y -- --input-security
+        id: accessibility
         env:
           RUN_ADMIN_SMOKE: '1'
       - run: npm run test:missing-db
+        id: missing_database
       - run: node tests/audit-prune-flow.mjs
+        id: audit_prune
       - run: npm run db:index-review
+        id: index_review
       - run: npm run test:fixture-backup
+        id: fixture_backup
       - run: npm run test:migration-recovery
+        id: migration_recovery
       - run: npm run toolchain:check -- --database
+        id: toolchain
       - run: npm run test:dev-reset
+        id: dev_reset
       - name: Remove temporary test database
+        id: database_cleanup
         if: always()
         run: docker compose down --volumes
+      - name: Write verification summary
+        if: always()
+        shell: bash
+        env:
+          STARTER_CI_JOB: ${{ job.status }}
+          STARTER_CI_CHECKOUT: ${{ steps.checkout.outcome }}
+          STARTER_CI_NODE: ${{ steps.node.outcome }}
+          STARTER_CI_CLEAN_CHECKOUT: ${{ steps.clean_checkout.outcome }}
+          STARTER_CI_DATABASE_ENV: ${{ steps.database_env.outcome }}
+          STARTER_CI_DATABASE_START: ${{ steps.database_start.outcome }}
+          STARTER_CI_INSTALL: ${{ steps.install.outcome }}
+          STARTER_CI_LOCKFILE: ${{ steps.lockfile.outcome }}
+          STARTER_CI_DEPENDENCY_AUDIT: ${{ steps.dependency_audit.outcome }}
+          STARTER_CI_SECRET_SCAN: ${{ steps.secret_scan.outcome }}
+          STARTER_CI_SETUP: ${{ steps.setup.outcome }}
+          STARTER_CI_FORMAT: ${{ steps.format.outcome }}
+          STARTER_CI_LINT: ${{ steps.lint.outcome }}
+          STARTER_CI_ENVIRONMENT: ${{ steps.environment.outcome }}
+          STARTER_CI_TYPECHECK: ${{ steps.typecheck.outcome }}
+          STARTER_CI_UNIT: ${{ steps.unit.outcome }}
+          STARTER_CI_BUILD: ${{ steps.build.outcome }}
+          STARTER_CI_PUBLIC_SMOKE: ${{ steps.public_smoke.outcome }}
+          STARTER_CI_AUTH_SECURITY: ${{ steps.auth_security.outcome }}
+          STARTER_CI_BROWSER_INSTALL: ${{ steps.browser_install.outcome }}
+          STARTER_CI_CATALOG_FIXTURES: ${{ steps.catalog_fixtures.outcome }}
+          STARTER_CI_ACCESSIBILITY: ${{ steps.accessibility.outcome }}
+          STARTER_CI_MISSING_DATABASE: ${{ steps.missing_database.outcome }}
+          STARTER_CI_AUDIT_PRUNE: ${{ steps.audit_prune.outcome }}
+          STARTER_CI_INDEX_REVIEW: ${{ steps.index_review.outcome }}
+          STARTER_CI_FIXTURE_BACKUP: ${{ steps.fixture_backup.outcome }}
+          STARTER_CI_MIGRATION_RECOVERY: ${{ steps.migration_recovery.outcome }}
+          STARTER_CI_TOOLCHAIN: ${{ steps.toolchain.outcome }}
+          STARTER_CI_DEV_RESET: ${{ steps.dev_reset.outcome }}
+          STARTER_CI_DATABASE_CLEANUP: ${{ steps.database_cleanup.outcome }}
+          STARTER_CI_BROWSER_SMOKE: ${{ steps.browser_smoke.outcome }}
+        run: |
+          set -eu
+          if test -f scripts/ci-summary.mjs && command -v node >/dev/null 2>&1; then
+            node scripts/ci-summary.mjs
+          else
+            printf '%s\n' '## Fullstack Starter verification' 'Summary unavailable: checkout or Node setup did not complete. Inspect the workflow status.' >> "$GITHUB_STEP_SUMMARY"
+          fi
