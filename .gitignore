@@ -15,3 +15,5 @@ next-env.d.ts
 *.key
 
 .migration-probe-*/
+
+.starter-reset-*/

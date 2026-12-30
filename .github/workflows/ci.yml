@@ -62,6 +62,8 @@ jobs:
       - run: npm run db:index-review
       - run: npm run test:fixture-backup
       - run: npm run test:migration-recovery
+      - run: npm run toolchain:check -- --database
+      - run: npm run test:dev-reset
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes

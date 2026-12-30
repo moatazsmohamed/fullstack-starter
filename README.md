@@ -32,6 +32,8 @@ A reusable Next.js application template with a PostgreSQL-backed resource exampl
 
 ## ابدأ مشروعك
 
+[مرجع إعدادات البيئة](docs/environment.md) يوضح المتغيرات بأمثلة غير حقيقية، و[بدء قاعدة تجريبية جديدة بدل مسح القديمة](docs/dev-reset.md) يشرح أمر التطوير الاختياري.
+
 ابدأ بـ[دليل التشغيل المحلي المنعزل](docs/quickstart.md) لقاعدة تجريبية جديدة وفحص فعلي للواجهة والـAPI. عند ترقية مشروع قائم، راجع [دليل استعادة الترحيلات](docs/migration-recovery.md) بدل إعادة تهيئة بياناتك.
 
 1. من صفحة القالب على GitHub اختر **Use this template → Create a new repository**. حدّد **Private** لو عايز مشروعك الجديد خاص؛ كل نسخة لها إعدادات خصوصية مستقلة.
