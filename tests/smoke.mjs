@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { spawn } from 'node:child_process';
 import net from 'node:net';
+import { disposableTarget } from '../scripts/toolchain-check.mjs';
 import { runAdminFlow } from './admin-flow.mjs';
 import { runLegacyResourceClient } from './legacy-resource-client.mjs';
 import {
@@ -143,6 +144,21 @@ async function main() {
   assertLoopbackSmokeHost();
   const runAdminSmoke = process.env.RUN_ADMIN_SMOKE === '1';
   const runA11y = process.argv.includes('--a11y');
+  const runBrowser = process.argv.includes('--browser');
+  if (runBrowser) {
+    assert.ok(
+      ['127.0.0.1', '::1'].includes(HOST),
+      'Browser smoke requires a numeric loopback SMOKE_HOST.',
+    );
+    assert.ok(
+      disposableTarget(process.env.DATABASE_URL, process.env.NODE_ENV),
+      'Browser smoke requires a dedicated disposable local database.',
+    );
+    assert.ok(
+      !runAdminSmoke && !runA11y,
+      'Browser smoke is read-only; use the separate admin/a11y command.',
+    );
+  }
   const runInputSecurity = process.argv.includes('--input-security');
   if (runInputSecurity && !runAdminSmoke)
     throw new Error('Input security regression requires RUN_ADMIN_SMOKE=1.');
@@ -156,6 +172,7 @@ async function main() {
   const adminPassword = randomBytes(32).toString('base64url');
   const childEnv = { ...process.env };
   childEnv.PUBLIC_SITE_URL = baseUrl;
+  if (runBrowser) childEnv.NEXT_TELEMETRY_DISABLED = '1';
   delete childEnv.ADMIN_PASSWORD;
   delete childEnv.ADMIN_ORIGIN;
   if (runAdminSmoke) {
@@ -352,6 +369,11 @@ async function main() {
     }
 
     if (inputSecurity) await inputSecurity.runInputSecurityFlow(baseUrl, adminPassword);
+
+    if (runBrowser) {
+      const { runBrowserSmoke } = await import('./browser-smoke.mjs');
+      await runBrowserSmoke(baseUrl);
+    }
 
     if (runA11y) {
       const { runAccessibilityFlow } = await import('./accessibility-flow.mjs');

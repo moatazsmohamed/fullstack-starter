@@ -17,6 +17,7 @@
     "test": "vitest run tests/unit",
     "test:watch": "vitest tests/unit",
     "test:smoke": "node tests/smoke.mjs",
+    "test:browser": "node tests/smoke.mjs --browser",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:deploy": "prisma migrate deploy",

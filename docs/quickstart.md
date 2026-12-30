@@ -26,6 +26,26 @@ npm run test:smoke
 
 The public smoke starts the production build on an available local port and exercises the Arabic/English pages and public API with the seed examples. It closes the server afterward. CI explicitly verifies a clean checkout has no generated client, build, dependencies or local environment file, checks Node 22.12+ and npm 10/11, and confirms `npm ci` leaves the manifests unchanged. It uses the same Compose/lockfile/setup/build/public-smoke sequence, then runs additional security, browser accessibility and migration checks on its isolated database. The fixture regression creates a separate randomly named database inside the disposable CI PostgreSQL service to exercise empty, small and multipage public catalogs. It does not erase the existing test database. A successful smoke proves this local sample runs, not that any production host is reachable.
 
+## Optional local Chromium smoke
+
+After the clean quickstart above, with the same disposable database still running, install Chromium once (network required for this installation step):
+
+```bash
+npx playwright install chromium
+# On a fresh Linux host that lacks browser/system libraries:
+# npx playwright install --with-deps chromium
+```
+
+Then run:
+
+```bash
+npm run test:browser
+```
+
+The command launches the production build on a free numeric loopback port, requires an explicitly named local disposable database, and keeps admin disabled. It runs actual Chromium Arabic/English catalog, search, detail, API and language-switch checks. The browser uses a local HTTP-only proxy that forwards only that exact app origin and never opens CONNECT tunnels; browser context routes reject off-origin requests and block service workers and WebSockets. Two HTTP and two WebSocket synthetic canaries are rejected before reaching a remote service, and the proxy refuses a separate off-origin loopback canary. The test verifies that real app traffic passed through the proxy and that the public flows work without loading any external website. This is browser-level isolation after dependencies, browser assets and build are available, not an OS-wide network sandbox or a claim that installation works offline. The app uses only the supplied test database; Next.js telemetry is disabled for this test. If Chromium is already installed separately, `PLAYWRIGHT_CHROMIUM_EXECUTABLE=/absolute/path/to/chromium` is an optional override. Do not set it for CI's pinned Playwright browser.
+
+CI executes the same command after installing Chromium. The final step writes a job summary with fixed step labels and success/failure/skipped/cancelled/unavailable statuses only; it identifies recorded failing steps without copying command output, environment values, URLs, or data. A synthetic failing-process unit fixture verifies no diagnostic bytes appear in the job summary. The final workflow status, which also includes post-action hooks, remains authoritative.
+
 To explore manually after the automated proof:
 
 ```bash
