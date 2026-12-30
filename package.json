@@ -27,7 +27,10 @@
     "audit:prune": "node scripts/audit-prune.mjs",
     "env:check": "node --import tsx scripts/check-environment.ts",
     "test:missing-db": "node tests/missing-db.mjs",
-    "test:auth-security": "node tests/login-security.mjs"
+    "test:auth-security": "node tests/login-security.mjs",
+    "audit:dependencies": "node scripts/dependency-audit.mjs",
+    "scan:secrets": "node scripts/scan-secrets.mjs",
+    "db:index-review": "node scripts/index-review.mjs"
   },
   "dependencies": {
     "@prisma/adapter-pg": "7.10.1",

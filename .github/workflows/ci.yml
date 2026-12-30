@@ -39,6 +39,8 @@ jobs:
       - name: Start PostgreSQL
         run: docker compose up -d --wait db
       - run: npm ci
+      - run: npm run audit:dependencies
+      - run: npm run scan:secrets
       - run: npm run setup
       - name: Repeat seed on the same database
         run: npm run db:seed
@@ -55,6 +57,7 @@ jobs:
           RUN_ADMIN_SMOKE: '1'
       - run: npm run test:missing-db
       - run: node tests/audit-prune-flow.mjs
+      - run: npm run db:index-review
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes
