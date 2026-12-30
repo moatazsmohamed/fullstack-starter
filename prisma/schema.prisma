@@ -30,6 +30,8 @@ model Resource {
   revision      Int              @default(0)
   status        ResourceStatus   @default(published)
   category      ResourceCategory @default(general)
+
+  @@index([title, slug, status, category])
 }
 
 model Product {
