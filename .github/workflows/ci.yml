@@ -58,6 +58,8 @@ jobs:
       - run: npm run test:missing-db
       - run: node tests/audit-prune-flow.mjs
       - run: npm run db:index-review
+      - name: Test candidate Resource index migration on synthetic rows
+        run: node tests/resource-index-migration.mjs
       - name: Remove temporary test database
         if: always()
         run: docker compose down --volumes
