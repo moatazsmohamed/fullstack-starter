@@ -19,6 +19,7 @@ const checks = [
   ['environment', 'Environment check'],
   ['typecheck', 'TypeScript'],
   ['unit', 'Unit tests'],
+  ['core_coverage', 'Native source coverage regression'],
   ['build', 'Production build'],
   ['public_smoke', 'Public HTTP smoke'],
   ['auth_security', 'Login security regression'],
