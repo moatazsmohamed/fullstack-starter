@@ -112,11 +112,11 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 90. Add CI coverage report for meaningful unit tests and track regressions without gaming counts. — merged #46; native line/branch/function thresholds on three exact core source modules, distinct from full Vitest suite.
 91. Measure baseline initial route bundle and document reproducible local performance steps. — merged #46; fresh AR/EN browser contexts and completed route JS/CSS Resource Timing.
 92. Profile synthetic large catalog list and report actionable bottlenecks. — merged #46; 30,000 synthetic rows, initial/deep/sparse query plans and actual rendered pages.
-93. Fix an evidenced performance bottleneck and demonstrate before/after measurements. — candidate; narrow deep-page keys and bounded hydration, consistent PostgreSQL snapshot, same-fixture plan comparison and deep search regression.
-94. Document hosting configuration and deploy commands with a test environment only. — candidate; tested built-server hosting contract with distinct empty then seeded fixture database, canonical origin, disabled admin.
-95. Add preview/staging smoke workflow with disposable database and explicit opt-in. — candidate; opt-in manual workflow, same guarded runner test in normal CI plus explicit refusal proof; no hosted preview created.
-96. Audit all public claims, screenshots and links against the built project.
-97. Add troubleshooting guide covering common DB, port, migration and language setup issues.
-98. Add contribution guide including test commands, supported browsers and PR acceptance checklist.
+93. Fix an evidenced performance bottleneck and demonstrate before/after measurements. — merged #47; narrow deep-page keys and bounded hydration, consistent PostgreSQL snapshot, same-fixture plan comparison and deep search regression.
+94. Document hosting configuration and deploy commands with a test environment only. — merged #47; tested built-server hosting contract with distinct empty then seeded fixture database, canonical origin, disabled admin.
+95. Add preview/staging smoke workflow with disposable database and explicit opt-in. — merged #47; opt-in manual workflow, same guarded runner test in normal CI plus explicit refusal proof; no hosted preview created.
+96. Audit all public claims, screenshots and links against the built project. — candidate; clarify repository banner, verify tracked doc links/commands and real built catalogs, links, language and API contracts.
+97. Add troubleshooting guide covering common DB, port, migration and language setup issues. — candidate; test valid-but-unmigrated database, 503 fallback, existing migration recovery, occupied port and corrected locale routes in the isolated staging rehearsal.
+98. Add contribution guide including test commands, supported browsers and PR acceptance checklist. — candidate; command-checked contribution guide and exact existing CI/browser scope, explicit unverified cases.
 99. Run a clean independent reproducibility check and record exact release candidate limitations.
 100.  Prepare release notes and final verified acceptance matrix; only publish/merge after maintainer approval.

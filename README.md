@@ -5,20 +5,20 @@
 
 **قالب فل ستاك عربي RTL؛ نقطة بداية صغيرة ومنظمة بدل إعادة بناء الأساس كل مرة.**
 
-[Use template](https://github.com/moatazsmohamed/fullstack-starter) · [Database setup](compose.yaml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
+[Repository / Use this template](https://github.com/moatazsmohamed/fullstack-starter) · [Database setup](compose.yaml) · [Contributing](CONTRIBUTING.md) · [Security](SECURITY.md)
 
 </div>
 
 ## Project profile
 
-A reusable Next.js application template with a PostgreSQL-backed resource example, protected product administration and a local setup path.
+A reusable Next.js application template with a PostgreSQL-backed resource example, protected resource and product administration, and a local setup path.
 
 - Next.js App Router, React, TypeScript and Tailwind
 - Prisma/PostgreSQL example and JSON resources endpoint
 - Password-protected admin area, disabled until configured
 - Docker Compose development database, Vitest and CI
 
-**Repository status:** Template repository • sample resources, not a live commercial product.
+**Repository status:** Template repository • sample resources, not a live commercial product. The image above is a decorative SVG repository banner, not an application screenshot.
 
 <!-- project-profile:20261227:end -->
 
@@ -78,7 +78,7 @@ The additional input regression runs with `RUN_ADMIN_SMOKE=1 npm run test:a11y -
 
 ## إدارة الموارد العامة | Resource editor
 
-بعد إعداد إدارة المنتجات بنفس كلمة المرور الموثوقة وتسجيل الدخول في `/admin`، افتح **الموارد** (`/admin/resources`). يمكنك حفظ الموارد العربية كمسودات وتعديلها ونشرها وأرشفتها واستعادتها؛ الحذف النهائي يتطلب الأرشفة والتأكيد. تظهر الموارد المنشورة فقط في الواجهتين العامتين و`GET /api/resources` دون تعديل بنية الاستجابة. صفحات الموارد محدودة العدد؛ قائمة الإدارة مقسمة إلى صفحات. يجب أن يكون المعرّف فريدًا وبأحرف لاتينية صغيرة وأرقام وشرطات (مثل `quick-start-guide`). لا تنشر سرًا أو معلومات خاصة في الموارد. الترجمات الثلاث في صفحة الإنجليزية مرتبطة بنصوص المثال الأصلية؛ أي نص جديد أو معدل يُعرض بالنص الأصلي مع إشارة اللغة. طبّق الترحيلات المرفقة قبل تشغيل التطبيق المحدّث.
+بعد إعداد إدارة المنتجات بنفس كلمة المرور الموثوقة وتسجيل الدخول في `/admin`، افتح **الموارد** (`/admin/resources`). يمكنك حفظ الموارد العربية كمسودات وتعديلها ونشرها وأرشفتها واستعادتها؛ الحذف النهائي يتطلب الأرشفة والتأكيد. تظهر الموارد المنشورة فقط في الواجهتين العامتين و`GET /api/resources` دون تعديل بنية الاستجابة. صفحات الموارد محدودة العدد؛ قائمة الإدارة مقسمة إلى صفحات. يجب أن يكون المعرّف فريدًا وبأحرف لاتينية صغيرة وأرقام وشرطات (مثل `quick-start-guide`). لا تنشر سرًا أو معلومات خاصة في الموارد. تقدر تضيف عنوانًا ووصفًا إنجليزيين من نفس المحرّر؛ عند عدم وجود ترجمة يُعرض النص العربي الأصلي بإشارة اللغة، ما عدا أمثلة البداية المطابقة تمامًا التي تتوفر لها ترجمة مدمجة. طبّق الترحيلات المرفقة قبل تشغيل التطبيق المحدّث.
 
 The editor uses the same closed-by-default single-admin session, exact Origin check, bounded form body and native POST/redirect workflow as the product panel. The resource API remains public and read-only. The integration smoke tests reject anonymous and cross-origin writes, duplicate identifiers and unconfirmed deletion, then verify the resource lifecycle in the public UI and API.
 
@@ -120,8 +120,8 @@ The editor uses the same closed-by-default single-admin session, exact Origin ch
 ## واجهة متعددة اللغات | Bilingual UI
 
 - صفحة `/` بالعربية (`lang="ar" dir="rtl"`) وصفحة `/en` بالإنجليزية (`lang="en" dir="ltr"`). يمكن مشاركة الرابط مباشرة واختيار اللغة من شريط التنقل، دون JavaScript مخصص أو إعدادات إضافية.
-- الواجهتان تعرضان نتائج الاستعلام نفسه؛ ترجمة العناصر التجريبية الثلاثة موجودة في `src/lib/localization.ts`. لو أضفت موردًا أو عدلت نصًا، يبقى النص الأصلي مع علامة اللغة والاتجاه في الواجهة الإنجليزية بدل استبداله بترجمة قديمة. لإضافة ترجمة حرّر جدول الأمثلة بما يطابق النص الأصلي.
-- تنسيق العدد يعتمد على `Intl.NumberFormat`؛ تصميم الصفحة يستخدم CSS منطقيًا للهوامش والمسافات والاتجاه. لا توجد حزمة جديدة، ولا ترحيلات إضافية، ولا تغيير على عقد API.
+- الواجهتان تعرضان الموارد المنشورة نفسها دون بحث؛ البحث الإنجليزي يشمل الترجمات المتاحة أيضًا. حرّر الحقلين الإنجليزيين من محرّر الإدارة لإضافة ترجمة. بدون ترجمة صريحة، تظل ترجمة الأمثلة الثلاثة في `src/lib/localization.ts` مرتبطة بالنص الأصلي المطابق تمامًا؛ أي مورد آخر يظهر بالنص العربي واتجاهه الحقيقي.
+- تنسيق العدد يعتمد على `Intl.NumberFormat`؛ تصميم الصفحة يستخدم CSS منطقيًا للهوامش والمسافات والاتجاه. لا يتطلب اختيار لغة الواجهة حزمةً إضافية؛ عقد API الأصلي مستقل عن اللغة.
 - لوحة الإدارة في `/admin` تبقى عربية ومحمية بنفس إعداداتها. لا تعرض الصفحة العامة المنتجات.
 - Tailwind imports in `src/app/globals.css` retain theme and utilities without preflight; the public catalog uses a shared CSS module with logical properties. The Arabic admin styles are unchanged.
 - Run `npm test` for localization tests and `npm run test:smoke` after setup and build for both public locales and the existing API. The smoke test assumes the original seed examples are installed.
@@ -134,13 +134,13 @@ MIT. انظر ملف [LICENSE](LICENSE).
 
 For safe browser failure diagnostics, reviewed dependency proposals, public direction lint and locale parity, see [Review workflows](docs/review-workflows.md). For extensions, see [single-operator admin boundaries](docs/admin-extension.md), the [optional read-only entity example](docs/read-only-entity.md), and the [protected editing walkthrough](docs/protected-entity-editing.md). Start a separate project using [the clean-project guide](docs/new-project.md) and customize [semantic design tokens](docs/design-tokens.md).
 
-Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
+Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. See the [public claims audit](docs/public-claims.md) and [troubleshooting guide](docs/troubleshooting.md) for built-app evidence and safe recovery. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
 
 ## البحث وتصفح الموارد | Resource discovery
 
-الصفحتان `/` و`/en` تدعمان البحث عبر `?q=` والتنقل عبر `&page=2`. يستعلم البحث من PostgreSQL عن العنوان والوصف والمعرّف الأصلي، وتبحث الإنجليزية كذلك في ترجمة الأمثلة عندما يظل المصدر مطابقًا. تستخدم الواجهة معرّفات فريدة لكسر تعادل العناوين وصفحات من 6 عناصر؛ لا تغير واجهة JSON القديمة أو صلاحيات الإدارة.
+الصفحتان `/` و`/en` تدعمان البحث عبر `?q=` والتنقل عبر `&page=2`. يستعلم البحث من PostgreSQL عن العنوان والوصف والمعرّف الأصلي، وتبحث الإنجليزية كذلك في الحقول الإنجليزية المحفوظة أو ترجمة الأمثلة عندما يظل المصدر مطابقًا. تستخدم الواجهة معرّفات فريدة لكسر تعادل العناوين وصفحات من 6 عناصر؛ لا تغير واجهة JSON القديمة أو صلاحيات الإدارة.
 
-Search terms are literal (including SQL wildcard characters), limited to 80 characters and duplicate parameters ignored. Pagination is capped at 1,000 pages; narrow results if there are more. The selected query and page travel with the language switch. The existing `GET /api/resources?limit=` response stays unchanged. See [ROADMAP.md](ROADMAP.md) for numbered acceptance milestones.
+Search terms are literal (including SQL wildcard characters), limited to 80 characters and duplicate parameters ignored. Pagination is capped at 1,000 pages; narrow results if there are more. The selected query and category travel with the language switch; the current page is clamped to the available results when needed. The existing `GET /api/resources?limit=` response stays unchanged. See [ROADMAP.md](ROADMAP.md) for numbered acceptance milestones.
 
 ### صفحات تفاصيل الموارد | Resource detail routes
 
