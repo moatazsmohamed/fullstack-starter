@@ -6,6 +6,7 @@ import { spawn, spawnSync } from 'node:child_process';
 import { createServer } from 'node:net';
 import { createRequire } from 'node:module';
 import { disposableTarget, postgresSupported } from '../scripts/toolchain-check.mjs';
+import { verifyDocumentationReferences, verifyPublicClaims } from './documentation-evidence.mjs';
 
 const require = createRequire(import.meta.url);
 const loopback = '127.0.0.1';
@@ -94,8 +95,46 @@ async function main() {
       const result = spawnSync('npm', args, { env, stdio: 'ignore', timeout: 120_000 });
       assert.equal(result.status, 0);
     };
-    stage = 'validate hosting environment and apply existing migrations without seed';
+    const start = () =>
+      spawn(
+        process.execPath,
+        [
+          require.resolve('next/dist/bin/next'),
+          'start',
+          '--hostname',
+          loopback,
+          '--port',
+          String(chosen),
+        ],
+        { env, stdio: 'ignore' },
+      );
+    const get = async (path, status = 200) => {
+      const response = await fetch(origin + path, {
+        redirect: 'manual',
+        signal: AbortSignal.timeout(15_000),
+      });
+      assert.equal(response.status, status);
+      return response;
+    };
+    const text = async (path) => (await get(path)).text();
+    stage = 'verify public docs and reachable but unmigrated database failure';
+    verifyDocumentationReferences();
     npm(['run', 'env:check']);
+    assert.equal(
+      (await fixture.query('SELECT to_regclass($1) AS table_name', ['public."Resource"'])).rows[0]
+        .table_name,
+      null,
+    );
+    server = start();
+    await ready(origin + '/robots.txt', server);
+    assert.match(await text('/'), /الموارد غير متاحة مؤقتًا/);
+    assert.match(await text('/en'), /Resources are temporarily unavailable/);
+    assert.deepEqual(await (await get('/api/resources', 503)).json(), {
+      resources: [],
+      error: 'resources_unavailable',
+    });
+    await stop(server);
+    stage = 'apply existing migrations without seed and recover empty state';
     npm(['run', 'db:deploy']);
     assert.deepEqual(await state(fixture), { resources: [], products: [] });
     assert.equal(
@@ -107,7 +146,13 @@ async function main() {
       7,
     );
     stage = 'start built production server on numeric loopback';
-    server = spawn(
+    server = start();
+    await ready(origin + '/', server);
+    stage = 'occupied app port: second server refused without stopping first';
+    // spawnSync here would block the parent event loop, but the first server is
+    // a separate process and remains available. Discard diagnostic bytes after
+    // checking only the synthetic expected error class.
+    const collision = spawnSync(
       process.execPath,
       [
         require.resolve('next/dist/bin/next'),
@@ -117,15 +162,11 @@ async function main() {
         '--port',
         String(chosen),
       ],
-      { env, stdio: 'ignore' },
+      { env, encoding: 'utf8', timeout: 20_000 },
     );
-    await ready(origin + '/', server);
-    const get = async (path, status = 200) => {
-      const response = await fetch(origin + path, { redirect: 'manual' });
-      assert.equal(response.status, status);
-      return response;
-    };
-    const text = async (path) => (await get(path)).text();
+    assert.equal(collision.status, 1);
+    assert.match(collision.stdout + collision.stderr, /EADDRINUSE/);
+    assert.equal((await get('/robots.txt')).status, 200);
     stage = 'verify empty bilingual pages and canonical configured origin';
     assert.match(await text('/'), /<html[^>]*lang="ar"[^>]*dir="rtl"/);
     assert.match(await text('/en'), /<html[^>]*lang="en"[^>]*dir="ltr"/);
@@ -135,6 +176,8 @@ async function main() {
     assert.deepEqual(locations(await text('/sitemap.xml')), [origin + '/', origin + '/en'].sort());
     assert.ok((await text('/robots.txt')).includes('Sitemap: ' + origin + '/sitemap.xml'));
     stage = 'confirm admin disabled and cannot issue a session';
+    const admin = await get('/admin', 307);
+    assert.ok(admin.headers.get('location').endsWith('/admin/login'));
     const login = await text('/admin/login');
     assert.ok(!login.includes('name="password"'));
     const attempt = await fetch(origin + '/admin/login/submit', {
@@ -172,10 +215,12 @@ async function main() {
       assert.equal((await get('/resources/' + slug)).status, 200);
       assert.equal((await get('/en/resources/' + slug)).status, 200);
     }
+    stage = 'verify public claims against rendered links and source JSON';
+    await verifyPublicClaims(get, payload);
     stage = 'original disposable database unchanged';
     assert.deepEqual(await state(owner), before);
     console.log(
-      '[staging-smoke] Existing migrations, empty AR/EN runtime, canonical sitemap/robots, disabled admin, explicitly seeded six detail routes, and untouched original fixture verified. No hosting deployment.',
+      '[staging-smoke] Reachable unmigrated 503, recovery to empty AR/EN, occupied-port refusal, canonical sitemap/robots, disabled admin, seeded links and source JSON, untouched original fixture verified. No hosting deployment.',
     );
   } finally {
     await stop(server);
