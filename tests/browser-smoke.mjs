@@ -148,6 +148,43 @@ export async function runBrowserSmoke(baseUrl) {
         assert.equal(await page.locator('html').getAttribute('lang'), locale.lang);
         assert.equal(await page.locator('html').getAttribute('dir'), locale.dir);
         assert.equal(await page.locator('article').count(), 3);
+        // Before interaction or client-side navigation, measure a fresh document.
+        // Include only same-origin Next static JS/CSS resources completed at load.
+        const bundle = await page.evaluate(() => {
+          const resources = performance.getEntriesByType('resource');
+          const unique = new Map();
+          for (const entry of resources) {
+            const url = new URL(entry.name);
+            if (url.origin !== location.origin || !url.pathname.startsWith('/_next/static/'))
+              continue;
+            if (!/\.(js|css)$/.test(url.pathname)) continue;
+            unique.set(url.pathname, entry);
+          }
+          const totals = (extension) => {
+            const entries = [...unique.values()].filter((entry) =>
+              new URL(entry.name).pathname.endsWith(extension),
+            );
+            return {
+              files: entries.length,
+              decodedBytes: entries.reduce((n, entry) => n + entry.decodedBodySize, 0),
+              encodedBytes: entries.reduce((n, entry) => n + entry.encodedBodySize, 0),
+              transferredBytes: entries.reduce((n, entry) => n + entry.transferSize, 0),
+            };
+          };
+          const [navigation] = performance.getEntriesByType('navigation');
+          return {
+            js: totals('.js'),
+            css: totals('.css'),
+            documentTtfbMs: Math.round(navigation.responseStart),
+            documentLoadMs: Math.round(navigation.loadEventEnd || navigation.domComplete),
+          };
+        });
+        for (const asset of [bundle.js, bundle.css]) {
+          assert.ok(asset.files > 0 && asset.decodedBytes > 0 && asset.encodedBytes > 0);
+          assert.ok(asset.transferredBytes > 0, 'Expected cold transferred assets.');
+        }
+        assert.ok(bundle.documentLoadMs >= bundle.documentTtfbMs);
+        console.log('[initial-route bundle] ' + locale.lang + ' ' + JSON.stringify(bundle));
         checkpoint = 'search';
         await page.getByRole('searchbox', { name: locale.search, exact: true }).fill(locale.title);
         await page.getByRole('searchbox', { name: locale.search, exact: true }).press('Enter');

@@ -10,6 +10,7 @@ import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 import pg from 'pg';
 import { chromium } from 'playwright';
+import { profileLargeCatalog } from './large-catalog-profile.mjs';
 import { disposableTarget, postgresSupported } from '../scripts/toolchain-check.mjs';
 
 const require = createRequire(import.meta.url);
@@ -497,6 +498,8 @@ async function main() {
     console.log(
       'Template guide: clean tracked source export, migrate without seed, explicit synthetic seed, two reviewed examples archived and removed individually; edited sample and other records preserved.',
     );
+    stage = 'synthetic large catalog profile';
+    await profileLargeCatalog(fixture, page, baseUrl);
     stage = 'verify original database unchanged';
     assert.deepEqual(await snapshot(owner), originalRows, 'Original CI database changed.');
     console.log(
