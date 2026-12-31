@@ -23,6 +23,8 @@ const checks = [
   ['public_smoke', 'Public HTTP smoke'],
   ['auth_security', 'Login security regression'],
   ['browser_install', 'Install Chromium'],
+  ['screenshot_fixture', 'Safe synthetic failure screenshot proof'],
+  ['screenshot_artifact', 'Synthetic failure screenshot upload'],
   ['browser_smoke', 'Isolated local browser smoke'],
   ['catalog_fixtures', 'Seed and catalog fixtures'],
   ['accessibility', 'Accessibility and admin input checks'],

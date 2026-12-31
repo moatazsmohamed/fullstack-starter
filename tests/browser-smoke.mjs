@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
 import { chromium } from 'playwright';
+import { captureCiBrowserFailure } from './browser-failure-fixture.mjs';
 
 const locales = [
   {
@@ -105,6 +106,8 @@ export async function runBrowserSmoke(baseUrl) {
 
   const proxy = await startProxy(baseUrl);
   let browser;
+  let checkpoint = 'network';
+  let failureLocale = 'setup';
   try {
     assert.equal(await probeProxy(proxy.port), 403);
     assert.deepEqual(proxy.counts, { forwarded: 0, denied: 1 });
@@ -119,6 +122,8 @@ export async function runBrowserSmoke(baseUrl) {
     let blockedHttp = 0;
     let blockedSockets = 0;
     for (const locale of locales) {
+      failureLocale = locale.lang;
+      checkpoint = 'catalog';
       const context = await browser.newContext({ serviceWorkers: 'block' });
       let appRequests = 0;
       const pageErrors = [];
@@ -143,13 +148,16 @@ export async function runBrowserSmoke(baseUrl) {
         assert.equal(await page.locator('html').getAttribute('lang'), locale.lang);
         assert.equal(await page.locator('html').getAttribute('dir'), locale.dir);
         assert.equal(await page.locator('article').count(), 3);
+        checkpoint = 'search';
         await page.getByRole('searchbox', { name: locale.search, exact: true }).fill(locale.title);
         await page.getByRole('searchbox', { name: locale.search, exact: true }).press('Enter');
         await page.waitForURL((url) => url.searchParams.get('q') === locale.title);
         assert.equal(await page.locator('article').count(), 1);
+        checkpoint = 'detail';
         await page.getByRole('link', { name: locale.title, exact: true }).click();
         await page.waitForURL(baseUrl + locale.detail);
         assert.equal(await page.locator('h1').textContent(), locale.title);
+        checkpoint = 'api';
         assert.equal(
           await page.evaluate(async () => {
             const response = await fetch('/api/resources?limit=1');
@@ -157,11 +165,13 @@ export async function runBrowserSmoke(baseUrl) {
           }),
           1,
         );
+        checkpoint = 'language';
         const other = locales.find((entry) => entry.lang !== locale.lang);
         await page.locator('a[href="' + other.detail + '"]').click();
         await page.waitForURL(baseUrl + other.detail);
         assert.equal(await page.locator('html').getAttribute('dir'), other.dir);
         assert.equal(await page.locator('h1').textContent(), other.title);
+        checkpoint = 'network';
         assert.ok(appRequests > 0);
         assert.ok(
           proxy.counts.forwarded > before,
@@ -218,6 +228,9 @@ export async function runBrowserSmoke(baseUrl) {
     console.log(
       '[browser smoke] Both locales passed with only the app origin allowed; 2 HTTP and 2 WebSocket canaries rejected.',
     );
+  } catch (error) {
+    await captureCiBrowserFailure(failureLocale, checkpoint);
+    throw error;
   } finally {
     try {
       await browser?.close();
