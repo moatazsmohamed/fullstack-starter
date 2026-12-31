@@ -208,7 +208,7 @@
 .field input,
 .field textarea {
   width: 100%;
-  border: 1px solid #b9c9bc;
+  border: 1px solid var(--starter-control-border);
   border-radius: 8px;
   background: #fff;
   color: var(--admin-ink);
@@ -299,7 +299,7 @@
 
 .productId {
   overflow-wrap: anywhere;
-  color: #718078;
+  color: var(--admin-muted);
   font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
   font-size: 0.76rem;
 }
@@ -412,7 +412,7 @@
 :where(.adminShell, .loginShell) select:focus-visible,
 :where(.adminShell, .loginShell) input:focus-visible,
 :where(.adminShell, .loginShell) textarea:focus-visible {
-  outline: 3px solid #d18b26;
+  outline: 3px solid var(--starter-focus);
   outline-offset: 3px;
 }
 

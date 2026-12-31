@@ -103,12 +103,12 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 81. Add CI artifact capture of safe failure screenshots from synthetic fixture data. — merged #43; fixed-label isolated browser diagnostic only, deliberate assertion failure and PNG proof, conditional retention-limited artifact.
 82. Add an explicit dependency update workflow that proposes reviewable changes. — merged #43; manual read-only direct lockfile/registry proposal, no mutation or install.
 83. Add lint checks for new public inline RTL/LTR anti-patterns or documented exceptions. — merged #43; scoped ESLint syntax rule and positive/negative config-level fixtures.
-84. Add checks for missing locale keys across the public translation dictionaries. — candidate; recursive locale presence, shape and nonblank-string checks with real dictionaries and negative fixtures.
-85. Document extending registration-free admin safely versus needing full multi-user auth. — candidate; documented route boundary and actual disposable HTTP authorization regression for directly submitted resource mutations and fixed login destinations.
-86. Provide a tested example of an additional read-only entity as a separate optional guide. — candidate; optional category count projection of published resources, isolated real PostgreSQL fixtures, no registered route or schema change.
-87. Provide a tested example of validation and protected entity editing as an optional guide.
-88. Document creating a new project from the template and removing example content.
-89. Provide starter design token documentation mapping colors to accessible semantic use.
+84. Add checks for missing locale keys across the public translation dictionaries. — merged #44; recursive locale presence, shape and nonblank-string checks with real dictionaries and negative fixtures.
+85. Document extending registration-free admin safely versus needing full multi-user auth. — merged #44; documented route boundary and actual disposable HTTP authorization regression for directly submitted resource mutations and fixed login destinations.
+86. Provide a tested example of an additional read-only entity as a separate optional guide. — merged #44; optional category count projection of published resources, isolated real PostgreSQL fixtures, no registered route or schema change.
+87. Provide a tested example of validation and protected entity editing as an optional guide. — candidate; exact real draft update, missing session/wrong origin/unexpected field/partial translation/stale revision denial with unchanged snapshots.
+88. Document creating a new project from the template and removing example content. — candidate; tracked source export, separate migration without seed, reviewed fixture-only archive/delete actions preserve edited sample and custom records.
+89. Provide starter design token documentation mapping colors to accessible semantic use. — candidate; shared public CSS roles, stronger interactive borders, actual CSS contrast pairs and computed AR/EN browser checks.
 90. Add CI coverage report for meaningful unit tests and track regressions without gaming counts.
 91. Measure baseline initial route bundle and document reproducible local performance steps.
 92. Profile synthetic large catalog list and report actionable bottlenecks.
