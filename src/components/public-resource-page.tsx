@@ -92,10 +92,7 @@ export async function PublicResourcePage({
         <p className={styles.eyebrow}>{labels.eyebrow}</p>
         <h1 id="page-title">{labels.title}</h1>
         <p className={styles.intro}>{labels.intro}</p>
-        <ul
-          className={styles.stack}
-          aria-label={locale === 'ar' ? 'التقنيات والترخيص' : 'Stack and license'}
-        >
+        <ul className={styles.stack} aria-label={labels.stackLabel}>
           {stack.map((item) => (
             <li key={item} lang="en" dir="ltr">
               {item}

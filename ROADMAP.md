@@ -100,12 +100,12 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 78. Add a local browser smoke command documenting its browser installation requirements. — merged #42; documented `npm run test:browser`, same built public app and real AR/EN browser navigation.
 79. Make browser smoke independent of network services other than local app/database. — merged #42; exact-origin local proxy, disabled telemetry, browser routes, service-worker block and denied HTTP/WebSocket/off-origin loopback canaries.
 80. Add CI test outcome summaries with failed step details and no sensitive logs. — merged #42; always-run fixed step/outcome-only Markdown summary and actual synthetic failure CLI fixture.
-81. Add CI artifact capture of safe failure screenshots from synthetic fixture data. — candidate; fixed-label isolated browser diagnostic only, deliberate assertion failure and PNG proof, conditional retention-limited artifact.
-82. Add an explicit dependency update workflow that proposes reviewable changes. — candidate; manual read-only direct lockfile/registry proposal, no mutation or install.
-83. Add lint checks for new public inline RTL/LTR anti-patterns or documented exceptions. — candidate; scoped ESLint syntax rule and positive/negative config-level fixtures.
-84. Add checks for missing locale keys across the public translation dictionaries.
-85. Document extending registration-free admin safely versus needing full multi-user auth.
-86. Provide a tested example of an additional read-only entity as a separate optional guide.
+81. Add CI artifact capture of safe failure screenshots from synthetic fixture data. — merged #43; fixed-label isolated browser diagnostic only, deliberate assertion failure and PNG proof, conditional retention-limited artifact.
+82. Add an explicit dependency update workflow that proposes reviewable changes. — merged #43; manual read-only direct lockfile/registry proposal, no mutation or install.
+83. Add lint checks for new public inline RTL/LTR anti-patterns or documented exceptions. — merged #43; scoped ESLint syntax rule and positive/negative config-level fixtures.
+84. Add checks for missing locale keys across the public translation dictionaries. — candidate; recursive locale presence, shape and nonblank-string checks with real dictionaries and negative fixtures.
+85. Document extending registration-free admin safely versus needing full multi-user auth. — candidate; documented route boundary and actual disposable HTTP authorization regression for directly submitted resource mutations and fixed login destinations.
+86. Provide a tested example of an additional read-only entity as a separate optional guide. — candidate; optional category count projection of published resources, isolated real PostgreSQL fixtures, no registered route or schema change.
 87. Provide a tested example of validation and protected entity editing as an optional guide.
 88. Document creating a new project from the template and removing example content.
 89. Provide starter design token documentation mapping colors to accessible semantic use.

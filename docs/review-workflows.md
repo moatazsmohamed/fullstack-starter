@@ -58,3 +58,15 @@ This is a static anti-pattern guard, not a full CSS or accessibility audit.
 It does not resolve arbitrary dynamic class names, style spreads or CSS modules,
 and does not change the separately scoped Arabic-only admin. Review bidi text,
 icons, direction-specific transforms and responsive layout in real browsers.
+
+## Keep public translation keys aligned
+
+`npm test` includes a recursive parity check of the actual catalog, discovery,
+detail, category and locale metadata dictionaries. Leaf keys must appear in
+both languages, with the same nested shape and nonblank strings. The category
+keys must exactly match the closed category vocabulary. Keep new public labels
+(including accessible names) in the shared dictionaries rather than adding
+one-language inline copy. Negative fixtures prove the checks fail on missing,
+extra, blank and incorrectly nested values. This checks dictionary structure,
+not translation quality, authored database translations or every possible
+inline string; review both locales in the actual browser as before.
