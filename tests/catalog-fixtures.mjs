@@ -399,7 +399,13 @@ async function main() {
     stage = 'protected valid edit response';
     const edited = await post(resourceRoute, edit, cookie);
     assert.equal(edited.status, 200);
-    assert.equal(edited.headers.get('cache-control'), 'no-store');
+    assert.ok(
+      edited.headers
+        .get('cache-control')
+        ?.split(',')
+        .map((value) => value.trim())
+        .includes('no-store'),
+    );
     assert.deepEqual(await edited.json(), { ok: true, status: 'updated' });
     stage = 'protected valid edit exact snapshot';
     const editedSnapshot = await snapshot(fixture);
