@@ -134,6 +134,14 @@ jobs:
         id: toolchain
       - run: npm run test:dev-reset
         id: dev_reset
+      - name: Disposable hosting and staging rehearsal
+        id: staging_rehearsal
+        run: |
+          if STARTER_STAGING_SMOKE=0 node tests/staging-smoke.mjs; then
+            echo "Rehearsal accepted a missing opt-in"
+            exit 1
+          fi
+          STARTER_STAGING_SMOKE=1 node tests/staging-smoke.mjs
       - name: Remove temporary test database
         id: database_cleanup
         if: always()
@@ -172,6 +180,7 @@ jobs:
           STARTER_CI_MIGRATION_RECOVERY: ${{ steps.migration_recovery.outcome }}
           STARTER_CI_TOOLCHAIN: ${{ steps.toolchain.outcome }}
           STARTER_CI_DEV_RESET: ${{ steps.dev_reset.outcome }}
+          STARTER_CI_STAGING_REHEARSAL: ${{ steps.staging_rehearsal.outcome }}
           STARTER_CI_DATABASE_CLEANUP: ${{ steps.database_cleanup.outcome }}
           STARTER_CI_SCREENSHOT_FIXTURE: ${{ steps.screenshot_fixture.outcome }}
           STARTER_CI_SCREENSHOT_ARTIFACT: ${{ steps.screenshot_artifact.outcome }}

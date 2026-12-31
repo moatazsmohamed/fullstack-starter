@@ -109,12 +109,12 @@ This is a development roadmap, not a release count or a claim that 100 changes h
 87. Provide a tested example of validation and protected entity editing as an optional guide. — merged #45; exact real draft update, missing session/wrong origin/unexpected field/partial translation/stale revision denial with unchanged snapshots.
 88. Document creating a new project from the template and removing example content. — merged #45; tracked source export, separate migration without seed, reviewed fixture-only archive/delete actions preserve edited sample and custom records.
 89. Provide starter design token documentation mapping colors to accessible semantic use. — merged #45; shared public CSS roles, stronger interactive borders, actual CSS contrast pairs and computed AR/EN browser checks.
-90. Add CI coverage report for meaningful unit tests and track regressions without gaming counts. — candidate; native line/branch/function thresholds on three exact core source modules, distinct from full Vitest suite.
-91. Measure baseline initial route bundle and document reproducible local performance steps. — candidate; fresh AR/EN browser contexts and completed route JS/CSS Resource Timing.
-92. Profile synthetic large catalog list and report actionable bottlenecks. — candidate; 30,000 synthetic rows, initial/deep/sparse query plans and actual rendered pages.
-93. Fix an evidenced performance bottleneck and demonstrate before/after measurements.
-94. Document hosting configuration and deploy commands with a test environment only.
-95. Add preview/staging smoke workflow with disposable database and explicit opt-in.
+90. Add CI coverage report for meaningful unit tests and track regressions without gaming counts. — merged #46; native line/branch/function thresholds on three exact core source modules, distinct from full Vitest suite.
+91. Measure baseline initial route bundle and document reproducible local performance steps. — merged #46; fresh AR/EN browser contexts and completed route JS/CSS Resource Timing.
+92. Profile synthetic large catalog list and report actionable bottlenecks. — merged #46; 30,000 synthetic rows, initial/deep/sparse query plans and actual rendered pages.
+93. Fix an evidenced performance bottleneck and demonstrate before/after measurements. — candidate; narrow deep-page keys and bounded hydration, consistent PostgreSQL snapshot, same-fixture plan comparison and deep search regression.
+94. Document hosting configuration and deploy commands with a test environment only. — candidate; tested built-server hosting contract with distinct empty then seeded fixture database, canonical origin, disabled admin.
+95. Add preview/staging smoke workflow with disposable database and explicit opt-in. — candidate; opt-in manual workflow, same guarded runner test in normal CI plus explicit refusal proof; no hosted preview created.
 96. Audit all public claims, screenshots and links against the built project.
 97. Add troubleshooting guide covering common DB, port, migration and language setup issues.
 98. Add contribution guide including test commands, supported browsers and PR acceptance checklist.

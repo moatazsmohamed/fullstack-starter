@@ -36,6 +36,7 @@ const checks = [
   ['migration_recovery', 'Migration recovery fixture'],
   ['toolchain', 'Toolchain diagnostics'],
   ['dev_reset', 'Development reset fixture'],
+  ['staging_rehearsal', 'Disposable hosting and staging rehearsal'],
   ['database_cleanup', 'Remove temporary test database'],
 ];
 

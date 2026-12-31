@@ -107,25 +107,58 @@ export async function discoverResources(
       : {}),
   };
   try {
-    const model = getPrisma().resource;
-    const total = await model.count({ where });
-    const pageCount = discoveryPageCount(total);
-    const page = Math.min(params.page, pageCount);
-    const resources = await model.findMany({
-      where,
-      orderBy: [{ title: 'asc' }, { slug: 'asc' }],
-      skip: (page - 1) * DISCOVERY_PAGE_SIZE,
-      take: DISCOVERY_PAGE_SIZE,
-      select: {
-        slug: true,
-        title: true,
-        description: true,
-        titleEn: true,
-        descriptionEn: true,
-        category: true,
+    return await getPrisma().$transaction(
+      async ({ resource: model }) => {
+        const total = await model.count({ where });
+        const pageCount = discoveryPageCount(total);
+        const page = Math.min(params.page, pageCount);
+        const window = {
+          where,
+          orderBy: [{ title: 'asc' }, { slug: 'asc' }] as Prisma.ResourceOrderByWithRelationInput[],
+          skip: (page - 1) * DISCOVERY_PAGE_SIZE,
+          take: DISCOVERY_PAGE_SIZE,
+        };
+        const select = {
+          slug: true,
+          title: true,
+          description: true,
+          titleEn: true,
+          descriptionEn: true,
+          category: true,
+        } as const;
+        // Deep OFFSET previously sorted the full description and translations.
+        // Select narrow keys first, then hydrate at most six rows by unique slug.
+        // Keep the same predicates and ordering, including DB collation; do not
+        // sort the resulting records in JavaScript. First/near pages retain the
+        // single list query to avoid an unnecessary round trip.
+        let resources;
+        if (page >= 100) {
+          const keys = await model.findMany({ ...window, select: { slug: true } });
+          const rows = await model.findMany({
+            where: { AND: [where, { slug: { in: keys.map((key) => key.slug) } }] },
+            select,
+          });
+          const bySlug = new Map(rows.map((row) => [row.slug, row]));
+          resources = keys.map(({ slug }) => {
+            const row = bySlug.get(slug);
+            if (!row) throw new ResourceStoreUnavailableError();
+            return row;
+          });
+        } else {
+          resources = await model.findMany({ ...window, select });
+        }
+        return {
+          resources,
+          total,
+          page,
+          pageCount,
+          capped: total > pageCount * DISCOVERY_PAGE_SIZE,
+        };
       },
-    });
-    return { resources, total, page, pageCount, capped: total > pageCount * DISCOVERY_PAGE_SIZE };
+      // Count, page keys and hydration must observe the same snapshot even if
+      // an editor publishes, archives or edits a matching row in between.
+      { isolationLevel: 'RepeatableRead', timeout: 10_000 },
+    );
   } catch {
     throw new ResourceStoreUnavailableError();
   }

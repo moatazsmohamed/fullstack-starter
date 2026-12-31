@@ -74,3 +74,25 @@ correctness evidence; index #65 remains a test-only unmerged proposal. Do not
 add extensions, indexes or paging contract changes on the basis of timing
 noise alone. CI logs hold the measured machine-specific baseline; compare
 results from the same runner class rather than treating timings as promises.
+
+### Deep-page experiment
+
+Deep page numbers (100 and higher after clamping) now sort narrow slug/title
+keys before reading the full row for each of at most six selected slugs.
+Near pages keep the single list query. Count, key selection and hydration
+run in a PostgreSQL repeatable-read transaction so a simultaneous
+publication, edit or archive cannot change the page within one result.
+Ordering is the original DB title/slug order, not locale-dependent
+JavaScript sorting. The old API query remains unchanged.
+
+The same synthetic fixture prints the original wide-row list plan alongside
+the narrow-key and hydration plans, including shared and temporary buffer
+blocks, execution time and sort algorithms. The old and proposed list results
+must match every field and order, with reduced temp-block use when the old
+deep sort spills. The actual app's deep Arabic/English routes additionally
+exercise category filtering, literal percent/underscore/backslash, clamping,
+translated-only matches and the exact English sample fallback. This is a
+same-fixture mirrored-query comparison; it is not traced Prisma SQL, a
+production benchmark, or a claim that every search becomes faster. The
+exact count still scans matches. Narrow hydration adds a round trip on
+deep pages and snapshot transactions add overhead on near pages.
