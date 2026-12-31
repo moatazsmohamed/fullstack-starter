@@ -1,0 +1,57 @@
+name: Staging rehearsal (disposable only)
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_disposable:
+        description: 'Run the isolated synthetic staging rehearsal (no deployment)'
+        type: boolean
+        required: true
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  rehearsal:
+    if: inputs.confirm_disposable == true
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - name: Prepare runner-owned PostgreSQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .env.example
+          POSTGRES_DB=starter_audit_disposable_ci
+          POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}"
+          echo "::add-mask::${POSTGRES_PASSWORD}"
+          echo "::add-mask::${DATABASE_URL}"
+          for key in POSTGRES_USER POSTGRES_DB POSTGRES_HOST POSTGRES_PORT POSTGRES_PASSWORD DATABASE_URL SMOKE_HOST; do
+            printf '%s=%s\n' "$key" "${!key}" >> "$GITHUB_ENV"
+          done
+      - run: docker compose up -d --wait db
+      - run: npm ci
+      - run: git diff --exit-code -- package.json package-lock.json
+      - name: Generate client and migrate empty runner-owned anchor database
+        run: |
+          npm run db:generate
+          npm run db:deploy
+      - run: npm run build
+      - name: Test staging runtime with distinct disposable database
+        run: node tests/staging-smoke.mjs
+        env:
+          STARTER_STAGING_SMOKE: '1'
+      - name: Remove runner-owned disposable volume
+        if: always()
+        run: docker compose down --volumes
