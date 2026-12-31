@@ -130,7 +130,7 @@ MIT. انظر ملف [LICENSE](LICENSE).
 
 ## Maintainer handoff
 
-For safe browser failure diagnostics, reviewed dependency proposals, public direction lint and locale parity, see [Review workflows](docs/review-workflows.md). For extensions, see [single-operator admin boundaries](docs/admin-extension.md) and the [optional read-only entity example](docs/read-only-entity.md).
+For safe browser failure diagnostics, reviewed dependency proposals, public direction lint and locale parity, see [Review workflows](docs/review-workflows.md). For extensions, see [single-operator admin boundaries](docs/admin-extension.md), the [optional read-only entity example](docs/read-only-entity.md), and the [protected editing walkthrough](docs/protected-entity-editing.md). Start a separate project using [the clean-project guide](docs/new-project.md) and customize [semantic design tokens](docs/design-tokens.md).
 
 Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
 

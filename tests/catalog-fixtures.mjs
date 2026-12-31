@@ -4,6 +4,9 @@ import assert from 'node:assert/strict';
 import { randomBytes } from 'node:crypto';
 import { spawn, spawnSync } from 'node:child_process';
 import { createRequire } from 'node:module';
+import { mkdtempSync, rmSync, existsSync, readFileSync, symlinkSync } from 'node:fs';
+import { tmpdir } from 'node:os';
+import { join, resolve } from 'node:path';
 import { createServer } from 'node:net';
 import pg from 'pg';
 import { chromium } from 'playwright';
@@ -57,8 +60,8 @@ async function openPort() {
   return port;
 }
 
-function npm(args, env) {
-  const output = spawnSync('npm', args, { env, encoding: 'utf8', timeout: 120_000 });
+function npm(args, env, cwd = process.cwd()) {
+  const output = spawnSync('npm', args, { cwd, env, encoding: 'utf8', timeout: 120_000 });
   assert.equal(output.status, 0, 'Synthetic fixture CLI command failed.');
   return output.stdout;
 }
@@ -75,6 +78,27 @@ function categoryExample(scenario, env) {
     /actual Prisma\/PostgreSQL GET projection and unchanged rows verified/,
   );
   console.log('Optional category example: ' + scenario + ' actual DB projection verified.');
+}
+
+// Export a new local project with tracked sources only, never an existing
+// checkout's local environment, secrets, git history, or generated build.
+function exportTemplate(folder) {
+  const archive = join(folder, 'template.tar');
+  for (const [command, args] of [
+    ['git', ['archive', '--format=tar', '--output=' + archive, 'HEAD']],
+    ['tar', ['-xf', archive, '-C', folder]],
+  ]) {
+    assert.equal(spawnSync(command, args, { encoding: 'utf8', timeout: 30_000 }).status, 0);
+  }
+  for (const path of ['.git', '.env', '.next', 'src/generated', 'node_modules'])
+    assert.ok(!existsSync(join(folder, path)), 'Template export must contain source only.');
+  assert.deepEqual(
+    readFileSync(join(folder, 'package-lock.json')),
+    readFileSync('package-lock.json'),
+  );
+  // CI has already performed npm ci on these exact lock bytes. Reuse that
+  // installed toolchain for this isolated export rather than reinstalling it.
+  symlinkSync(resolve('node_modules'), join(folder, 'node_modules'), 'dir');
 }
 
 async function ready(url, server) {
@@ -158,7 +182,7 @@ async function main() {
   const target = new URL(original.href);
   target.pathname = '/' + name;
 
-  let fixture, server, browser;
+  let fixture, server, browser, template;
   try {
     stage = 'verify original CI database';
     await owner.connect();
@@ -194,8 +218,11 @@ async function main() {
       ADMIN_ORIGIN: '',
       NEXT_TELEMETRY_DISABLED: '1',
     };
-    stage = 'migrate new fixture database';
-    npm(['run', 'db:deploy'], env);
+    stage = 'new source-only template export and migrate without seed';
+    template = mkdtempSync(join(tmpdir(), 'starter-template-copy-'));
+    exportTemplate(template);
+    npm(['run', 'db:generate'], env, template);
+    npm(['run', 'db:deploy'], env, template);
     assert.equal(
       (
         await fixture.query(
@@ -204,16 +231,25 @@ async function main() {
       ).rows[0].n,
       7,
     );
+    stage = 'template exact preservation';
     assert.deepEqual(await snapshot(fixture), { resources: [], products: [] });
 
     stage = 'launch local built server and Chromium';
     const port = await openPort();
     const baseUrl = 'http://' + host + ':' + port;
+    const adminPassword = randomBytes(32).toString('hex');
     server = spawn(
       process.execPath,
       [require.resolve('next/dist/bin/next'), 'start', '--hostname', host, '--port', String(port)],
       {
-        env: { ...env, PUBLIC_SITE_URL: baseUrl, HOSTNAME: host, PORT: String(port) },
+        env: {
+          ...env,
+          ADMIN_PASSWORD: adminPassword,
+          ADMIN_ORIGIN: baseUrl,
+          PUBLIC_SITE_URL: baseUrl,
+          HOSTNAME: host,
+          PORT: String(port),
+        },
         stdio: 'ignore',
       },
     );
@@ -230,7 +266,7 @@ async function main() {
 
     stage = 'three seed rows';
     // Seed CLI adds exactly three examples and the small catalog has no pagination.
-    assert.match(npm(['run', 'db:seed'], env), /Added 3 missing example resources/);
+    assert.match(npm(['run', 'db:seed'], env, template), /Added 3 missing example resources/);
     const seeded = await snapshot(fixture);
     assert.deepEqual(seeded.resources.map((row) => row.slug).sort(), sampleSlugs);
     const ordered = (
@@ -302,6 +338,165 @@ async function main() {
     categoryExample('populated', env);
     assert.deepEqual(await snapshot(fixture), beforeExample);
     assert.equal((await fetch(baseUrl + '/api/category-summary')).status, 404);
+    stage = 'protected entity editing and opt-in example removal';
+    // Work exclusively with the generated fixture database and its new local admin.
+    const resourceRoute = '/admin/resources/submit';
+    const post = (path, fields, cookie, origin = baseUrl) =>
+      fetch(baseUrl + path, {
+        method: 'POST',
+        headers: {
+          Origin: origin,
+          'Content-Type': 'application/x-www-form-urlencoded',
+          Accept: 'application/json',
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: new URLSearchParams(fields),
+        redirect: 'manual',
+      });
+    stage = 'protected login';
+    const login = await post('/admin/login/submit', { password: adminPassword, area: 'resources' });
+    assert.equal(login.status, 303);
+    const cookie = login.headers.get('set-cookie')?.split(';', 1)[0];
+    stage = 'protected session cookie';
+    assert.ok(cookie && /^product-admin-local=[a-f0-9]{64}$/.test(cookie));
+    stage = 'protected fixture selection';
+    const customId = custom.resources.find((row) => row.slug === 'custom-resource').id;
+    const originalCustom = (await snapshot(fixture)).resources.find((row) => row.id === customId);
+    const revision = String(originalCustom.revision);
+    const edit = {
+      intent: 'update',
+      id: customId,
+      revision,
+      slug: 'custom-resource',
+      title: 'مورد خاص معدل',
+      description: 'وصف خاص معدل',
+      titleEn: 'Edited custom resource',
+      descriptionEn: 'Edited synthetic translation',
+      category: 'frontend',
+    };
+    const editBefore = await snapshot(fixture);
+    stage = 'protected absent session';
+    const absent = await post(resourceRoute, edit);
+    assert.equal(absent.status, 401);
+    assert.deepEqual(await absent.json(), { ok: false, error: 'login' });
+    stage = 'protected wrong origin';
+    const foreign = await post(resourceRoute, edit, cookie, 'https://untrusted.example');
+    assert.equal(foreign.status, 403);
+    stage = 'protected invalid field';
+    const unexpected = await post(resourceRoute, { ...edit, status: 'published' }, cookie);
+    assert.equal(unexpected.status, 400);
+    assert.equal((await unexpected.json()).error, 'invalid');
+    stage = 'protected translation pair';
+    const wrongTranslation = await post(resourceRoute, { ...edit, titleEn: '' }, cookie);
+    assert.equal(wrongTranslation.status, 400);
+    assert.deepEqual(await wrongTranslation.json(), {
+      ok: false,
+      error: 'invalid',
+      fields: { titleEn: 'pair', descriptionEn: 'pair' },
+    });
+    stage = 'protected rejected edits preserve fixture';
+    assert.deepEqual(await snapshot(fixture), editBefore);
+    stage = 'protected valid edit response';
+    const edited = await post(resourceRoute, edit, cookie);
+    assert.equal(edited.status, 200);
+    assert.ok(
+      edited.headers
+        .get('cache-control')
+        ?.split(',')
+        .map((value) => value.trim())
+        .includes('no-store'),
+    );
+    assert.deepEqual(await edited.json(), { ok: true, status: 'updated' });
+    stage = 'protected valid edit exact snapshot';
+    const editedSnapshot = await snapshot(fixture);
+    const afterCustom = editedSnapshot.resources.find((row) => row.id === customId);
+    assert.deepEqual(afterCustom, {
+      ...originalCustom,
+      title: edit.title,
+      description: edit.description,
+      titleEn: edit.titleEn,
+      descriptionEn: edit.descriptionEn,
+      category: edit.category,
+      revision: originalCustom.revision + 1,
+    });
+    assert.deepEqual(
+      editedSnapshot.resources.filter((row) => row.id !== customId),
+      editBefore.resources.filter((row) => row.id !== customId),
+    );
+    assert.deepEqual(editedSnapshot.products, editBefore.products);
+    stage = 'protected stale revision';
+    const stale = await post(resourceRoute, { ...edit, title: 'Stale write' }, cookie);
+    assert.equal(stale.status, 409);
+    assert.deepEqual(await stale.json(), { ok: false, error: 'conflict' });
+    assert.deepEqual(await snapshot(fixture), editedSnapshot);
+    stage = 'protected draft remains private';
+    assert.equal((await fetch(baseUrl + '/api/resources/custom-resource')).status, 404);
+    console.log(
+      'Protected entity guide: direct unauthenticated and foreign-origin edits, extra status and partial translation refused, current revision edited exactly one draft, stale revision refused.',
+    );
+
+    // Archive and individually delete only two known unedited sample rows.
+    // Preserve the edited sample slug, custom resource, all other rows and products.
+    stage = 'template remove fixture selection';
+    const removeIds = seeded.resources
+      .filter((row) => row.slug !== 'quick-start-guide')
+      .map((row) => row.id);
+    for (const id of removeIds) {
+      const sample = seeded.resources.find((row) => row.id === id);
+      assert.deepEqual(
+        (await snapshot(fixture)).resources.find((row) => row.id === id),
+        sample,
+      );
+      stage = 'template archive seed';
+      const archived = await post(
+        resourceRoute,
+        { intent: 'archive', id, revision: String(sample.revision) },
+        cookie,
+      );
+      assert.equal(archived.status, 200);
+      assert.deepEqual(await archived.json(), { ok: true, status: 'archived' });
+      stage = 'template archive hides public API';
+      const hidden = await fetch(baseUrl + '/api/resources/' + sample.slug);
+      assert.equal(hidden.status, 404);
+      stage = 'template delete archived seed';
+      const deleted = await post(
+        resourceRoute,
+        { intent: 'delete', id, revision: String(sample.revision + 1), confirm: 'yes' },
+        cookie,
+      );
+      assert.equal(deleted.status, 200);
+      assert.deepEqual(await deleted.json(), { ok: true, status: 'deleted' });
+    }
+    assert.deepEqual(await snapshot(fixture), {
+      resources: editedSnapshot.resources.filter((row) => !removeIds.includes(row.id)),
+      products: editedSnapshot.products,
+    });
+    for (const id of removeIds) {
+      stage = 'template audit actions';
+      const actions = (
+        await fixture.query(
+          'SELECT action FROM "AdminAudit" WHERE "targetId"=$1 ORDER BY "occurredAt", id',
+          [id],
+        )
+      ).rows;
+      assert.deepEqual(
+        actions.map((row) => row.action),
+        ['resource_archived', 'resource_deleted'],
+      );
+      const sample = seeded.resources.find((row) => row.id === id);
+      for (const locale of locales)
+        assert.equal(
+          (await fetch(baseUrl + (locale.home === '/' ? '' : '/en') + '/resources/' + sample.slug))
+            .status,
+          404,
+        );
+    }
+    stage = 'protected logout';
+    const logout = await post('/admin/logout', {}, cookie);
+    assert.equal(logout.status, 303);
+    console.log(
+      'Template guide: clean tracked source export, migrate without seed, explicit synthetic seed, two reviewed examples archived and removed individually; edited sample and other records preserved.',
+    );
     stage = 'verify original database unchanged';
     assert.deepEqual(await snapshot(owner), originalRows, 'Original CI database changed.');
     console.log(
@@ -311,6 +506,7 @@ async function main() {
     if (browser) await browser.close();
     await stop(server);
     if (fixture) await fixture.end();
+    if (template) rmSync(template, { recursive: true, force: true });
     await owner.end();
     // No DROP or TRUNCATE. The owned CI service and its disposable volume are
     // removed by the workflow's existing cleanup step after the entire suite.

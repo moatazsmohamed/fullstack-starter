@@ -8,9 +8,38 @@
 }
 
 :root {
+  --starter-canvas: #f5f7f2;
+  --starter-base-ink: #1e2923;
+  --starter-ink: #172c25;
+  --starter-muted: #52675d;
+  --starter-brand: #174d3e;
+  --starter-brand-mark-text: #e0f6de;
+  --starter-language-border: #b9cdbf;
+  --starter-secondary-action: #34594a;
+  --starter-selected: #1e5945;
+  --starter-focus: #a15913;
+  --starter-hero-text: #f4fbf3;
+  --starter-hero-accent: #c3e3a8;
+  --starter-hero-muted: #e0eee7;
+  --starter-hero-border: #639680;
+  --starter-hero-chip-text: #f3faee;
+  --starter-metric-surface: #235e4b;
+  --starter-metric-text: #e2efe6;
+  --starter-metric-accent: #d8eeab;
+  --starter-divider: #d3dfd6;
+  --starter-code-surface: #eef5ee;
+  --starter-code-text: #325a45;
+  --starter-warning-surface: #f8ebd5;
+  --starter-warning-text: #70430c;
+  --starter-empty-border: #a9bfae;
+  --starter-empty-text: #405b4d;
+  --starter-control-border: #687f70;
+  --starter-badge-surface: #e3efe7;
+  --starter-detail-warning-text: #77430c;
+  --starter-surface: #ffffff;
   color-scheme: light;
-  background: #f5f7f2;
-  color: #1e2923;
+  background: var(--starter-canvas);
+  color: var(--starter-base-ink);
   font-family: 'Tahoma', 'Arial', sans-serif;
 }
 

@@ -92,6 +92,47 @@ async function focusOutline(page) {
   });
 }
 
+// Check computed styles, not just documentation or declared token values.
+async function checkTokenContrast(page, selector, kind = 'text') {
+  const result = await page
+    .locator(selector)
+    .first()
+    .evaluate((element, kind) => {
+      const style = getComputedStyle(element);
+      const rgb = (color) => {
+        const parts = color.match(/[\d.]+/g)?.map(Number);
+        if (!parts || parts.length !== 3) throw new Error('Expected opaque RGB color.');
+        return parts;
+      };
+      let background = style.backgroundColor;
+      let parent = element.parentElement;
+      while ((background === 'rgba(0, 0, 0, 0)' || background === 'transparent') && parent) {
+        background = getComputedStyle(parent).backgroundColor;
+        parent = parent.parentElement;
+      }
+      const foreground =
+        kind === 'border'
+          ? style.borderTopColor
+          : kind === 'focus'
+            ? style.outlineColor
+            : style.color;
+      const luma = (color) =>
+        rgb(color)
+          .map((channel) => {
+            const s = channel / 255;
+            return s <= 0.04045 ? s / 12.92 : ((s + 0.055) / 1.055) ** 2.4;
+          })
+          .reduce((sum, channel, i) => sum + channel * [0.2126, 0.7152, 0.0722][i], 0);
+      const l = [luma(foreground), luma(background)].sort((a, b) => b - a);
+      return (l[0] + 0.05) / (l[1] + 0.05);
+    }, kind);
+  assert.ok(
+    result >= (kind === 'text' ? 4.5 : 3),
+    selector + ' computed contrast ' + result.toFixed(2),
+  );
+  return result;
+}
+
 export async function runAccessibilityFlow(baseUrl) {
   assertLoopback(baseUrl);
   const browser = await chromium.launch({
@@ -112,6 +153,20 @@ export async function runAccessibilityFlow(baseUrl) {
       await checkRules(page, labels.home);
       assert.equal(await page.locator('html').getAttribute('lang'), labels.locale);
       assert.equal(await page.locator('html').getAttribute('dir'), labels.dir);
+      const palette = await Promise.all([
+        checkTokenContrast(page, 'main h1'),
+        checkTokenContrast(page, 'main article h3 a'),
+        checkTokenContrast(page, 'main article p'),
+        checkTokenContrast(page, 'main [aria-current="page"]'),
+        checkTokenContrast(page, '#resource-query', 'border'),
+        checkTokenContrast(page, '#resource-category', 'border'),
+      ]);
+      console.log(
+        '[design tokens ' +
+          labels.locale +
+          '] actual catalog computed ratios: ' +
+          palette.map((n) => n.toFixed(2)).join(', '),
+      );
       const search = page.getByRole('searchbox', { name: labels.search, exact: true });
       assert.equal(await search.count(), 1);
       await page.keyboard.press('Tab');
@@ -124,6 +179,7 @@ export async function runAccessibilityFlow(baseUrl) {
       await page.keyboard.press('Enter');
       await page.waitForFunction(() => document.activeElement?.id === 'resource-query');
       const searchOutline = await focusOutline(page);
+      await checkTokenContrast(page, '#resource-query', 'focus');
       assert.ok(
         searchOutline.width >= 2 && searchOutline.style !== 'none',
         'Search input lacks visible focus',
@@ -164,6 +220,8 @@ export async function runAccessibilityFlow(baseUrl) {
         labels.home,
       );
       await checkRules(page, labels.detail);
+      await checkTokenContrast(page, 'main h1');
+      await checkTokenContrast(page, 'main article p');
       const detailSnapshot = await page.locator('main').ariaSnapshot();
       assertReadingOrder(detailSnapshot, [
         labels.breadcrumb,
