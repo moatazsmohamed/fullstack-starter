@@ -85,9 +85,23 @@ jobs:
         id: auth_security
       - run: npx playwright install --with-deps chromium
         id: browser_install
+      - name: Prove safe synthetic failure screenshot
+        id: screenshot_fixture
+        run: node tests/browser-failure-fixture.mjs
       - name: Isolated local browser smoke
         id: browser_smoke
         run: npm run test:browser
+        env:
+          STARTER_CAPTURE_FIXTURE_FAILURE: '1'
+      - name: Upload fixed synthetic failure diagnostic
+        id: screenshot_artifact
+        if: failure() && steps.browser_smoke.outcome == 'failure'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: browser-failure-fixture
+          path: ${{ runner.temp }}/starter-browser-failure/browser-failure.png
+          if-no-files-found: ignore
+          retention-days: 3
       - name: Seed preservation and catalog fixture regression
         id: catalog_fixtures
         run: node tests/catalog-fixtures.mjs
@@ -149,6 +163,8 @@ jobs:
           STARTER_CI_TOOLCHAIN: ${{ steps.toolchain.outcome }}
           STARTER_CI_DEV_RESET: ${{ steps.dev_reset.outcome }}
           STARTER_CI_DATABASE_CLEANUP: ${{ steps.database_cleanup.outcome }}
+          STARTER_CI_SCREENSHOT_FIXTURE: ${{ steps.screenshot_fixture.outcome }}
+          STARTER_CI_SCREENSHOT_ARTIFACT: ${{ steps.screenshot_artifact.outcome }}
           STARTER_CI_BROWSER_SMOKE: ${{ steps.browser_smoke.outcome }}
         run: |
           set -eu

@@ -130,6 +130,8 @@ MIT. انظر ملف [LICENSE](LICENSE).
 
 ## Maintainer handoff
 
+For safe browser failure diagnostics, reviewed dependency proposals and public direction lint, see [Review workflows](docs/review-workflows.md).
+
 Before submitting a change, review [CONTRIBUTING.md](CONTRIBUTING.md) and the [CI workflow history](https://github.com/moatazsmohamed/fullstack-starter/actions). For a schema change, verify migrations and seed on a disposable database. For UI changes, check both Arabic RTL and English LTR. Keep secrets out of examples and report security problems via [SECURITY.md](SECURITY.md).
 
 ## البحث وتصفح الموارد | Resource discovery
