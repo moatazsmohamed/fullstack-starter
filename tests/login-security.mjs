@@ -145,9 +145,9 @@ function expectLoginRedirect(response) {
   assert.equal(response.headers.get('set-cookie'), null);
 }
 
-function loginCookie(response) {
+function loginCookie(response, destination = '/admin') {
   assert.equal(response.status, 303);
-  assert.equal(response.headers.get('location'), '/admin');
+  assert.equal(response.headers.get('location'), destination);
   const header = response.headers.get('set-cookie') ?? '';
   assert.match(header, /^product-admin-local=[a-f0-9]{64};/i);
   assert.match(header, /;\s*HttpOnly(?:;|$)/i);
@@ -161,6 +161,37 @@ const { value: database, name: expectedName } = disposableDatabase();
 const db = new Client({ connectionString: database, connectionTimeoutMillis: 5000 });
 let ownsFixture = false;
 const digests = new Set();
+
+async function resourceMutation(base, cookie, origin = base) {
+  const headers = {
+    Origin: origin,
+    'Content-Type': formType,
+    Accept: 'application/json',
+  };
+  if (cookie) headers.Cookie = cookie;
+  return assertAdminHeaders(
+    await fetch(base + '/admin/resources/submit', {
+      method: 'POST',
+      headers,
+      body: new URLSearchParams({
+        intent: 'create',
+        slug: 'synthetic-admin-extension-no-write',
+        title: 'مورد تجريبي',
+        description: 'وصف تجريبي',
+      }),
+      redirect: 'manual',
+      signal: AbortSignal.timeout(15000),
+    }),
+    'Direct resource mutation authorization',
+  );
+}
+
+async function assertExtensionCanaryAbsent() {
+  const result = await db.query('SELECT count(*)::int AS count FROM "Resource" WHERE slug = $1', [
+    'synthetic-admin-extension-no-write',
+  ]);
+  assert.equal(result.rows[0].count, 0, 'Unauthorized extension fixture must not be created.');
+}
 
 async function windowRow() {
   const result = await db.query(
@@ -188,8 +219,8 @@ async function expireWindow() {
   assert.equal(result.rowCount, 1);
 }
 
-async function recordCookie(response) {
-  const cookie = loginCookie(response);
+async function recordCookie(response, destination = '/admin') {
+  const cookie = loginCookie(response, destination);
   const token = cookie.slice(cookieName.length + 1);
   const digest = createHmac('sha256', password).update(token).digest('hex');
   digests.add(digest);
@@ -272,6 +303,46 @@ try {
     await assertEmpty();
     console.log(
       '[auth-security] #57: disabled configs, malformed origins/passwords/cookies, no quota use, and expired session rejection verified.',
+    );
+
+    // #85: the extension guide must not imply that routes inherit page protection.
+    // The real resource mutation is independently protected even without page navigation.
+    await assertExtensionCanaryAbsent();
+    const missingSession = await resourceMutation(base);
+    assert.equal(missingSession.status, 401);
+    assert.deepEqual(await missingSession.json(), { ok: false, error: 'login' });
+    const resourceSession = await recordCookie(
+      await post(base, loginPath, { area: 'resources', password }),
+      '/admin/resources',
+    );
+    assert.equal((await get(base, '/admin/resources', resourceSession.cookie)).status, 200);
+    assert.equal(
+      (await resourceMutation(base, resourceSession.cookie, 'https://wrong.example')).status,
+      403,
+    );
+    await db.query(
+      'UPDATE "AdminSession" SET "expiresAt" = CURRENT_TIMESTAMP - INTERVAL \'1 second\' WHERE digest = $1',
+      [resourceSession.digest],
+    );
+    const expiredMutation = await resourceMutation(base, resourceSession.cookie);
+    assert.equal(expiredMutation.status, 401);
+    assert.deepEqual(await expiredMutation.json(), { ok: false, error: 'login' });
+    await post(base, '/admin/logout', {}, { cookie: resourceSession.cookie });
+    for (const fields of [
+      { area: 'https://outside.example', password },
+      [
+        ['area', 'resources'],
+        ['area', 'products'],
+        ['password', password],
+      ],
+    ]) {
+      const session = await recordCookie(await post(base, loginPath, fields));
+      await post(base, '/admin/logout', {}, { cookie: session.cookie });
+    }
+    await assertExtensionCanaryAbsent();
+    await assertEmpty();
+    console.log(
+      '[auth-security] #85 extension guide: direct absent/expired/cross-origin resource mutations denied; allowlisted destinations and unchanged fixture verified.',
     );
 
     // #58: exact fixed-window boundaries and saturation, with explicit DB-clock fixtures.

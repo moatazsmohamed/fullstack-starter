@@ -63,6 +63,20 @@ function npm(args, env) {
   return output.stdout;
 }
 
+function categoryExample(scenario, env) {
+  const output = spawnSync(
+    process.execPath,
+    ['--import', 'tsx', 'tests/read-only-category-example.ts', scenario],
+    { env, encoding: 'utf8', timeout: 45_000 },
+  );
+  assert.equal(output.status, 0, 'Optional category example failed for ' + scenario);
+  assert.match(
+    output.stdout,
+    /actual Prisma\/PostgreSQL GET projection and unchanged rows verified/,
+  );
+  console.log('Optional category example: ' + scenario + ' actual DB projection verified.');
+}
+
 async function ready(url, server) {
   for (let attempt = 0; attempt < 180; attempt++) {
     assert.equal(server.exitCode, null, 'Synthetic fixture server exited.');
@@ -211,6 +225,8 @@ async function main() {
     // Empty is a successful, localized state, not the unavailable/error state.
     for (const locale of locales) await catalog(page, baseUrl, locale, '', 0, [], null);
     await apiSlugs(baseUrl, '', []);
+    categoryExample('empty', env);
+    assert.equal((await fetch(baseUrl + '/api/category-summary')).status, 404);
 
     stage = 'three seed rows';
     // Seed CLI adds exactly three examples and the small catalog has no pagination.
@@ -281,6 +297,11 @@ async function main() {
     await apiSlugs(baseUrl, query + '&page=2', slugs.slice(6, 12));
     await apiSlugs(baseUrl, query + '&page=3', slugs.slice(12));
     await apiSlugs(baseUrl, query + '&page=4', []);
+    stage = 'optional read-only entity example';
+    const beforeExample = await snapshot(fixture);
+    categoryExample('populated', env);
+    assert.deepEqual(await snapshot(fixture), beforeExample);
+    assert.equal((await fetch(baseUrl + '/api/category-summary')).status, 404);
     stage = 'verify original database unchanged';
     assert.deepEqual(await snapshot(owner), originalRows, 'Original CI database changed.');
     console.log(
