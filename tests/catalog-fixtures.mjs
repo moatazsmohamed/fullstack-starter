@@ -231,6 +231,7 @@ async function main() {
       ).rows[0].n,
       7,
     );
+    stage = 'template exact preservation';
     assert.deepEqual(await snapshot(fixture), { resources: [], products: [] });
 
     stage = 'launch local built server and Chromium';
@@ -352,10 +353,13 @@ async function main() {
         body: new URLSearchParams(fields),
         redirect: 'manual',
       });
+    stage = 'protected login';
     const login = await post('/admin/login/submit', { password: adminPassword, area: 'resources' });
     assert.equal(login.status, 303);
     const cookie = login.headers.get('set-cookie')?.split(';', 1)[0];
+    stage = 'protected session cookie';
     assert.ok(cookie && /^product-admin-local=[a-f0-9]{64}$/.test(cookie));
+    stage = 'protected fixture selection';
     const customId = custom.resources.find((row) => row.slug === 'custom-resource').id;
     const originalCustom = (await snapshot(fixture)).resources.find((row) => row.id === customId);
     const revision = String(originalCustom.revision);
@@ -371,14 +375,18 @@ async function main() {
       category: 'frontend',
     };
     const editBefore = await snapshot(fixture);
+    stage = 'protected absent session';
     const absent = await post(resourceRoute, edit);
     assert.equal(absent.status, 401);
     assert.deepEqual(await absent.json(), { ok: false, error: 'login' });
+    stage = 'protected wrong origin';
     const foreign = await post(resourceRoute, edit, cookie, 'https://untrusted.example');
     assert.equal(foreign.status, 403);
+    stage = 'protected invalid field';
     const unexpected = await post(resourceRoute, { ...edit, status: 'published' }, cookie);
     assert.equal(unexpected.status, 400);
     assert.equal((await unexpected.json()).error, 'invalid');
+    stage = 'protected translation pair';
     const wrongTranslation = await post(resourceRoute, { ...edit, titleEn: '' }, cookie);
     assert.equal(wrongTranslation.status, 400);
     assert.deepEqual(await wrongTranslation.json(), {
@@ -386,11 +394,14 @@ async function main() {
       error: 'invalid',
       fields: { titleEn: 'pair', descriptionEn: 'pair' },
     });
+    stage = 'protected rejected edits preserve fixture';
     assert.deepEqual(await snapshot(fixture), editBefore);
+    stage = 'protected valid edit response';
     const edited = await post(resourceRoute, edit, cookie);
     assert.equal(edited.status, 200);
     assert.equal(edited.headers.get('cache-control'), 'no-store');
     assert.deepEqual(await edited.json(), { ok: true, status: 'updated' });
+    stage = 'protected valid edit exact snapshot';
     const editedSnapshot = await snapshot(fixture);
     const afterCustom = editedSnapshot.resources.find((row) => row.id === customId);
     assert.deepEqual(afterCustom, {
@@ -407,10 +418,12 @@ async function main() {
       editBefore.resources.filter((row) => row.id !== customId),
     );
     assert.deepEqual(editedSnapshot.products, editBefore.products);
+    stage = 'protected stale revision';
     const stale = await post(resourceRoute, { ...edit, title: 'Stale write' }, cookie);
     assert.equal(stale.status, 409);
     assert.deepEqual(await stale.json(), { ok: false, error: 'conflict' });
     assert.deepEqual(await snapshot(fixture), editedSnapshot);
+    stage = 'protected draft remains private';
     assert.equal((await fetch(baseUrl + '/api/resources/custom-resource')).status, 404);
     console.log(
       'Protected entity guide: direct unauthenticated and foreign-origin edits, extra status and partial translation refused, current revision edited exactly one draft, stale revision refused.',
@@ -418,6 +431,7 @@ async function main() {
 
     // Archive and individually delete only two known unedited sample rows.
     // Preserve the edited sample slug, custom resource, all other rows and products.
+    stage = 'template remove fixture selection';
     const removeIds = seeded.resources
       .filter((row) => row.slug !== 'quick-start-guide')
       .map((row) => row.id);
@@ -427,6 +441,7 @@ async function main() {
         (await snapshot(fixture)).resources.find((row) => row.id === id),
         sample,
       );
+      stage = 'template archive seed';
       const archived = await post(
         resourceRoute,
         { intent: 'archive', id, revision: String(sample.revision) },
@@ -434,8 +449,10 @@ async function main() {
       );
       assert.equal(archived.status, 200);
       assert.deepEqual(await archived.json(), { ok: true, status: 'archived' });
+      stage = 'template archive hides public API';
       const hidden = await fetch(baseUrl + '/api/resources/' + sample.slug);
       assert.equal(hidden.status, 404);
+      stage = 'template delete archived seed';
       const deleted = await post(
         resourceRoute,
         { intent: 'delete', id, revision: String(sample.revision + 1), confirm: 'yes' },
@@ -449,6 +466,7 @@ async function main() {
       products: editedSnapshot.products,
     });
     for (const id of removeIds) {
+      stage = 'template audit actions';
       const actions = (
         await fixture.query(
           'SELECT action FROM "AdminAudit" WHERE "targetId"=$1 ORDER BY "occurredAt", id',
@@ -467,6 +485,7 @@ async function main() {
           404,
         );
     }
+    stage = 'protected logout';
     const logout = await post('/admin/logout', {}, cookie);
     assert.equal(logout.status, 303);
     console.log(
