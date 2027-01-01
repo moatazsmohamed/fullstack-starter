@@ -25,10 +25,11 @@ describe('development replacement opt-in', () => {
 
 describe('supported toolchain diagnostics', () => {
   it('bounds supported Node/npm/PostgreSQL versions', () => {
-    expect(nodeSupported('v22.12.0')).toBe(true);
+    expect(nodeSupported('v22.13.0')).toBe(true);
+    expect(nodeSupported('v22.12.0')).toBe(false);
     expect(nodeSupported('v22.11.9')).toBe(false);
     expect(nodeSupported('v24.0.0')).toBe(false);
-    expect(nodeSupported('v22.12.0-rc')).toBe(false);
+    expect(nodeSupported('v22.13.0-rc')).toBe(false);
     expect(npmSupported('10.9.0')).toBe(true);
     expect(npmSupported('11.1.0')).toBe(true);
     expect(npmSupported('12.0.0')).toBe(false);

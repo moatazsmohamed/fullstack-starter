@@ -4,7 +4,7 @@ import pg from 'pg';
 
 export function nodeSupported(raw) {
   const match = /^v?([0-9]+)\.([0-9]+)\.([0-9]+)$/.exec(raw);
-  return !!match && Number(match[1]) === 22 && Number(match[2]) >= 12;
+  return !!match && Number(match[1]) === 22 && Number(match[2]) >= 13;
 }
 export function npmSupported(raw) {
   return /^(10|11)\.[0-9]+\.[0-9]+$/.test(raw);
@@ -37,7 +37,7 @@ async function run(args) {
   if (args.length && (args.length !== 1 || args[0] !== '--database'))
     throw new Error('Unknown diagnostics argument.');
   const nodeOk = nodeSupported(process.version);
-  console.log('[starter-toolchain] Node 22.12+ on major 22: ' + (nodeOk ? 'OK' : 'unsupported'));
+  console.log('[starter-toolchain] Node 22.13+ on major 22: ' + (nodeOk ? 'OK' : 'unsupported'));
   const npm = spawnSync('npm', ['--version'], { encoding: 'utf8', timeout: 5000 });
   const npmOk = npm.status === 0 && npmSupported(npm.stdout.trim());
   console.log('[starter-toolchain] npm 10 or 11: ' + (npmOk ? 'OK' : 'unsupported or unavailable'));

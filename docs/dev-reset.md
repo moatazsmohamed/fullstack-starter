@@ -2,7 +2,7 @@
 
 Use this only if you want a clean local sample database and can keep the existing one unchanged. It creates a new independent Compose project, PostgreSQL 17 volume, database and random credentials, then runs the existing migration and seed commands. It never drops, truncates, deletes or overwrites any existing database or volume, and never edits your current .env. It does not accept a caller-supplied DATABASE_URL. This is an optional replacement of the development environment, not an in-place database reset or production recovery tool.
 
-Requirements: Linux-style local Docker socket `/var/run/docker.sock`, Docker Compose v2, Node 22.12+, npm and installed repository dependencies. No remote Docker context is used. Run from the repository root, select an unused local port (e.g. 55433), and consciously opt in:
+Requirements: Linux-style local Docker socket `/var/run/docker.sock`, Docker Compose v2, Node 22.13+, npm and installed repository dependencies. No remote Docker context is used. Run from the repository root, select an unused local port (e.g. 55433), and consciously opt in:
 
 ```bash
 npm ci

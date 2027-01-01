@@ -1,6 +1,6 @@
 # Hosting and staging rehearsal
 
-The starter needs a Node.js 22.12+ (major 22) server able to reach PostgreSQL 17.
+The starter needs a Node.js 22.13+ (major 22) server able to reach PostgreSQL 17.
 This is a Next.js server application, not a static export; the catalog, API and
 admin request database access at runtime. These instructions describe a test
 environment only. Do not connect production databases, existing deployment
