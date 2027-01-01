@@ -1,6 +1,6 @@
 # Newcomer quickstart | تشغيل نسخة تجريبية محلية
 
-Start in a fresh clone of your own Starter repository. You need Node.js 22.12+ (within major 22), npm, Docker with Compose v2 and OpenSSL. This exercise uses only synthetic examples, a new disposable PostgreSQL volume and numeric loopback. Never run against a real app's database, a tunnel or an existing Compose project's volume.
+Start in a fresh clone of your own Starter repository. You need Node.js 22.13+ (within major 22), npm, Docker with Compose v2 and OpenSSL. This exercise uses only synthetic examples, a new disposable PostgreSQL volume and numeric loopback. Never run against a real app's database, a tunnel or an existing Compose project's volume.
 
 In a Bash terminal from the repo root, generate a unique Compose project and database name. Choose an unused local port if 55432 is occupied. Do not copy any credentials from an existing .env file. The exported values take precedence and remain available for the smoke command in this same terminal.
 
@@ -24,7 +24,7 @@ npm run build
 npm run test:smoke
 ```
 
-The public smoke starts the production build on an available local port and exercises the Arabic/English pages and public API with the seed examples. It closes the server afterward. CI explicitly verifies a clean checkout has no generated client, build, dependencies or local environment file, checks Node 22.12+ and npm 10/11, and confirms `npm ci` leaves the manifests unchanged. It uses the same Compose/lockfile/setup/build/public-smoke sequence, then runs additional security, browser accessibility and migration checks on its isolated database. The fixture regression creates a separate randomly named database inside the disposable CI PostgreSQL service to exercise empty, small and multipage public catalogs. It does not erase the existing test database. A successful smoke proves this local sample runs, not that any production host is reachable.
+The public smoke starts the production build on an available local port and exercises the Arabic/English pages and public API with the seed examples. It closes the server afterward. CI explicitly verifies a clean checkout has no generated client, build, dependencies or local environment file, checks Node 22.13+ and npm 10/11, and confirms `npm ci` leaves the manifests unchanged. It uses the same Compose/lockfile/setup/build/public-smoke sequence, then runs additional security, browser accessibility and migration checks on its isolated database. The fixture regression creates a separate randomly named database inside the disposable CI PostgreSQL service to exercise empty, small and multipage public catalogs. It does not erase the existing test database. A successful smoke proves this local sample runs, not that any production host is reachable.
 
 ## Optional local Chromium smoke
 

@@ -1,0 +1,94 @@
+name: Independent release reproduction
+
+on:
+  push:
+    paths:
+      - '.github/workflows/release-reproduction.yml'
+      - '.github/workflows/ci.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/toolchain-check.mjs'
+      - 'docs/release-verification.md'
+  pull_request:
+    paths:
+      - '.github/workflows/release-reproduction.yml'
+      - '.github/workflows/ci.yml'
+      - 'package.json'
+      - 'package-lock.json'
+      - 'scripts/toolchain-check.mjs'
+      - 'docs/release-verification.md'
+
+permissions:
+  contents: read
+
+jobs:
+  minimum-node-clean-reproduction:
+    # A distinct runner image and exact minimum Node version, not the usual
+    # ubuntu-latest / moving Node 22 CI job. No package or browser cache.
+    runs-on: ubuntu-22.04
+    timeout-minutes: 20
+    env:
+      NEXT_TELEMETRY_DISABLED: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: ${{ github.event.pull_request.head.sha || github.sha }}
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22.13.0'
+          package-manager-cache: false
+      - name: Confirm exact source and independent toolchain
+        shell: bash
+        env:
+          EXPECTED_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
+        run: |
+          set -euo pipefail
+          test "$(git rev-parse HEAD)" = "$EXPECTED_SHA"
+          test -z "$(git status --porcelain --untracked-files=all)"
+          for path in node_modules .next src/generated .env; do test ! -e "$path"; done
+          test "$(node --version)" = v22.13.0
+          npm --version | grep -Ex '(10|11)\.[0-9]+\.[0-9]+'
+          grep '^VERSION_ID=' /etc/os-release
+          echo "Exact checkout $EXPECTED_SHA on Node $(node --version)."
+      - name: Prepare new disposable database environment
+        shell: bash
+        run: |
+          set -euo pipefail
+          source .env.example
+          POSTGRES_DB=starter_audit_disposable_release
+          POSTGRES_PASSWORD="$(openssl rand -hex 32)"
+          DATABASE_URL="postgresql://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_HOST}:${POSTGRES_PORT}/${POSTGRES_DB}"
+          echo "::add-mask::${POSTGRES_PASSWORD}"
+          echo "::add-mask::${DATABASE_URL}"
+          for key in POSTGRES_USER POSTGRES_DB POSTGRES_HOST POSTGRES_PORT POSTGRES_PASSWORD DATABASE_URL SMOKE_HOST; do
+            printf '%s=%s\n' "$key" "${!key}" >> "$GITHUB_ENV"
+          done
+      - name: Start disposable PostgreSQL 17
+        run: docker compose up -d --wait db
+      - name: Install lockfile strictly at the supported minimum
+        run: |
+          npm ci --engine-strict
+          git diff --exit-code -- package.json package-lock.json
+      - name: Verify database toolchain and complete newcomer setup
+        run: |
+          npm run toolchain:check -- --database
+          npm run setup
+      - name: Lint, typecheck and unit tests
+        run: |
+          npm run lint
+          npm run typecheck
+          npm test
+      - name: Build and exercise public HTTP entry points
+        run: |
+          npm run build
+          npm run test:smoke
+      - name: Install locked Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Verify actual browser and protected accessibility
+        run: |
+          npm run test:browser
+          RUN_ADMIN_SMOKE=1 npm run test:a11y -- --input-security
+      - name: Remove only this runner-owned database volume
+        if: always()
+        run: docker compose down --volumes

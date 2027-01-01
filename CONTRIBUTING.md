@@ -6,7 +6,7 @@ breaking change is specifically agreed.
 
 ## Reproduce before opening a PR
 
-Follow the [isolated quickstart](docs/quickstart.md): Node 22.12+ on major 22,
+Follow the [isolated quickstart](docs/quickstart.md): Node 22.13+ on major 22,
 npm 10/11, PostgreSQL 17, new numeric-loopback disposable database, locked
 `npm ci`, then `npm run setup`. Verify the toolchain, run the checks in
 sequence, and leave the database running for the remaining smoke tests:

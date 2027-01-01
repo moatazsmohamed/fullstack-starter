@@ -38,8 +38,10 @@ A reusable Next.js application template with a PostgreSQL-backed resource exampl
 
 للتجربة على بيئة مرحلية معزولة بدون نشر فعلي، راجع [دليل الاستضافة والفحص التجريبي](docs/hosting-rehearsal.md).
 
+For candidate release notes, reproducible evidence and explicit open acceptance gates, see [release verification](docs/release-verification.md).
+
 1. من صفحة القالب على GitHub اختر **Use this template → Create a new repository**. حدّد **Private** لو عايز مشروعك الجديد خاص؛ كل نسخة لها إعدادات خصوصية مستقلة.
-2. نزّل **المستودع الجديد** على جهازك، وافتح الطرفية داخل مجلده. تحتاج Node.js 22 (‏22.12 أو أحدث ضمن نفس الإصدار الرئيسي)، وnpm، وDocker Compose لتشغيل PostgreSQL محليًا. لو تستخدم `nvm` نفّذ `nvm install` ثم `nvm use`.
+2. نزّل **المستودع الجديد** على جهازك، وافتح الطرفية داخل مجلده. تحتاج Node.js 22 (‏22.13 أو أحدث ضمن نفس الإصدار الرئيسي)، وnpm، وDocker Compose لتشغيل PostgreSQL محليًا. لو تستخدم `nvm` نفّذ `nvm install` ثم `nvm use`.
 3. انسخ `.env.example` إلى `.env`، واملأ `POSTGRES_PASSWORD` بقيمة عشوائية خاصة بالتطوير (يمكن توليدها محليًا بـ `openssl rand -hex 32`). في `DATABASE_URL` اكتب رابط PostgreSQL بصيغة `postgresql://USER:PASSWORD@HOST:PORT/DB` باستخدام القيم المطابقة من نفس الملف. استخدم كلمة مرور سداسية لتجنب مشاكل ترميز الرابط، واترك المضيف المحلي كما هو. لا تشارك ملف `.env`.
 
 ```bash
